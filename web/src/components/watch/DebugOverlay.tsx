@@ -1,4 +1,5 @@
 import { useEffect, type CSSProperties } from 'react';
+import type { OwlState } from '@/components/owl/owlController';
 import { computeStageMapping } from '@/components/owl/sources/stageMapping';
 import { t, type TranslationKey } from '@/i18n/t';
 import { useZiziStore } from '@/store/zizi';
@@ -9,6 +10,12 @@ const detectorLabels: Record<'idle' | 'loading' | 'ready' | 'error', Translation
   ready: 'debug.detector.ready',
   error: 'debug.detector.error',
 };
+
+const owlStates: OwlState[] = ['sleeping', 'waking', 'idleDrift', 'stirring', 'locked', 'lost', 'alarm'];
+
+function parseOwlState(value: string): OwlState | null {
+  return owlStates.find((state) => state === value) ?? null;
+}
 
 export function DebugOverlay() {
   const debug = useZiziStore((state) => state.debug);
@@ -70,6 +77,7 @@ export function DebugOverlay() {
     ['debug.raw', rawSummary],
     ['debug.rawBox', rawBox],
     ['debug.aim', t(target.aim === 'eyes' ? 'debug.aim.eyes' : 'debug.aim.head')],
+    ['debug.owlState', t(`debug.owl.${debug.owlState}`)],
     ['debug.motion', motion.level.toFixed(3)],
     ['debug.luminance', motion.luminance.toFixed(2)],
     ['debug.build', debug.buildId],
@@ -119,6 +127,21 @@ export function DebugOverlay() {
             </div>
           ))}
         </dl>
+        <label className="mt-1 flex items-center gap-2">
+          <span>{t('debug.force')}</span>
+          <select
+            value={debug.forcedOwlState ?? ''}
+            onChange={(event) => setDebug({ forcedOwlState: parseOwlState(event.target.value) })}
+            className="rounded border border-night-green/50 bg-night px-1 text-night-green"
+          >
+            <option value="">{t('debug.force.auto')}</option>
+            {owlStates.map((state) => (
+              <option key={state} value={state}>
+                {t(`debug.owl.${state}`)}
+              </option>
+            ))}
+          </select>
+        </label>
       </section>
     </>
   );

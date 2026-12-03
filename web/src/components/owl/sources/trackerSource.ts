@@ -25,13 +25,17 @@ export function createTrackerSource(): TargetSource {
             : null;
       }
 
-      function emit(state: ZiziState): void {
+      function toStage(x: number, y: number): { x: number; y: number } {
         if (!mapping) recompute();
+        const point = mapping ? mapping.toStage(x, y) : { x, y };
+        return { x: clamp01(point.x), y: clamp01(point.y) };
+      }
+
+      function emitPerson(state: ZiziState): void {
         const { target, motion } = state;
-        const point = mapping ? mapping.toStage(target.x, target.y) : { x: target.x, y: target.y };
+        const point = toStage(target.x, target.y);
         const gaze: GazeTarget = {
-          x: clamp01(point.x),
-          y: clamp01(point.y),
+          ...point,
           present: target.present,
           at: target.lastSeenAt ?? performance.now(),
           kind: 'person',
@@ -39,6 +43,20 @@ export function createTrackerSource(): TargetSource {
           light: motion.luminance,
         };
         listener(gaze);
+      }
+
+      function emitMotion(state: ZiziState): void {
+        const { motion } = state;
+        const centroid = motion.centroid ?? { x: 0.5, y: 0.5 };
+        const point = toStage(centroid.x, centroid.y);
+        listener({
+          ...point,
+          present: motion.moving && motion.centroid !== null,
+          at: performance.now(),
+          kind: 'motion',
+          light: motion.luminance,
+          level: motion.level,
+        });
       }
 
       recompute();
@@ -49,9 +67,12 @@ export function createTrackerSource(): TargetSource {
 
       const unsubscribeStore = useZiziStore.subscribe((state, previous) => {
         if (state.camera !== previous.camera) recompute();
-        if (state.target !== previous.target || state.motion !== previous.motion) emit(state);
+        if (state.target !== previous.target) emitPerson(state);
+        if (state.motion !== previous.motion) emitMotion(state);
       });
-      emit(useZiziStore.getState());
+      const initial = useZiziStore.getState();
+      emitPerson(initial);
+      emitMotion(initial);
 
       return () => {
         unsubscribeStore();

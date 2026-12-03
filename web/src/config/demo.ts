@@ -1,6 +1,7 @@
 export interface UrlFlags {
   demo: boolean;
   useGpu: boolean;
+  owlPointerOnly: boolean;
   score: number | null;
 }
 
@@ -14,6 +15,7 @@ export function readUrlFlags(search: string): UrlFlags {
   return {
     demo: params.get('demo') === '1',
     useGpu: params.get('delegate') === 'gpu',
+    owlPointerOnly: params.get('owl') === 'pointer',
     score: Number.isFinite(score) && score >= minScore && score <= maxScore ? score : null,
   };
 }

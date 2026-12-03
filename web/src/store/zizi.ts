@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { buildInfo } from '@/config/buildInfo';
 import { urlFlags } from '@/config/demo';
 import { defaultScoreThreshold, defaultSettings, demoSettings, type UserSettings } from '@/config/settings';
+import type { OwlState } from '@/components/owl/owlController';
 import type { BrainState } from '@/core/brain/brainTypes';
 import type { CameraStatus } from '@/core/camera/cameraTypes';
 import { createWatchSession, type ResumeNotice, type SessionSink, type WatchSession } from '@/core/session/watchSession';
@@ -33,6 +34,8 @@ export interface DebugState {
   delegate: Delegate | null;
   detector: DetectorStatus;
   face: DetectorStatus;
+  owlState: OwlState;
+  forcedOwlState: OwlState | null;
   scoreThreshold: number;
   buildId: string;
   updateWaiting: boolean;
@@ -89,6 +92,8 @@ export const useZiziStore = create<ZiziState>()((set, get) => ({
     delegate: null,
     detector: 'idle',
     face: 'idle',
+    owlState: 'idleDrift',
+    forcedOwlState: null,
     scoreThreshold: urlFlags.score ?? defaultScoreThreshold,
     buildId: buildInfo.id,
     updateWaiting: false,

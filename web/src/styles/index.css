@@ -1,11 +1,20 @@
 @import "tailwindcss";
 
-@theme {
+@theme static {
   --color-night: #050706;
   --color-night-green: #5dff9a;
   --color-owl-yellow: #f2c230;
   --color-disc-grey: #b8bab2;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-owl-iris-deep: #b9830f;
+  --color-owl-pupil: #050504;
+  --color-owl-lid: #0d0e0a;
+  --color-owl-tuft: #0a0b08;
+  --color-owl-disc-rim: #5b5d55;
+  --color-owl-membrane: #cfdfee;
+  --color-owl-beak: #15150f;
+  --color-owl-catch: #fff8dc;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
 }
 
 :root {
@@ -18,6 +27,7 @@ body {
   background-color: var(--color-night);
   color: var(--color-disc-grey);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 a:focus-visible,

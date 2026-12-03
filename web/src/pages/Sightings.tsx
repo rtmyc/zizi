@@ -1,11 +1,14 @@
 import { Link } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { t } from '@/i18n/t';
 
 export function Sightings() {
   return (
-    <main className="grid min-h-dvh place-content-center gap-6 p-6 text-center">
-      <h1 className="text-3xl">{t('sightings.title')}</h1>
-      <Link to="/">{t('common.home')}</Link>
-    </main>
+    <>
+      <PageHeader title={t('sightings.title')} />
+      <main className="relative z-20 p-6">
+        <Link to="/">{t('common.home')}</Link>
+      </main>
+    </>
   );
 }

@@ -1,8 +1,9 @@
 import { Bug, Check, Crosshair, Play, RotateCcw, Square, SwitchCamera } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/Button';
-import { CrudeEyes } from '@/components/watch/CrudeEyes';
 import { DebugOverlay } from '@/components/watch/DebugOverlay';
+import { OwlCaption } from '@/components/watch/OwlCaption';
+import { useFadingControls } from '@/components/watch/useFadingControls';
 import type { CameraErrorCode } from '@/core/camera/cameraTypes';
 import { t, type TranslationKey } from '@/i18n/t';
 import { useZiziStore } from '@/store/zizi';
@@ -26,6 +27,11 @@ export function Watch() {
   const switchCamera = useZiziStore((state) => state.switchCamera);
   const stopWatching = useZiziStore((state) => state.stopWatching);
 
+  const live = camera.kind === 'live';
+  const running = camera.kind === 'starting' || live;
+  const quiet = live && !aimOpen;
+  const controlsVisible = useFadingControls(quiet);
+
   function start(): void {
     void startWatching();
   }
@@ -34,15 +40,13 @@ export function Watch() {
     void switchCamera();
   }
 
-  const live = camera.kind === 'live';
-  const running = camera.kind === 'starting' || live;
+  const fade = quiet && !controlsVisible ? 'pointer-events-none opacity-0' : 'opacity-100';
 
   return (
-    <main className="relative min-h-dvh overflow-hidden">
-      {live && !aimOpen && <CrudeEyes />}
+    <main className="relative z-20 min-h-dvh overflow-hidden">
       <DebugOverlay />
-      <div className="relative flex min-h-dvh flex-col items-center justify-end gap-4 p-6 text-center">
-        <h1 className={live ? 'sr-only' : 'text-3xl'}>{t('watch.title')}</h1>
+      <div className="relative flex min-h-dvh flex-col items-center justify-end gap-5 p-6 pb-8 text-center">
+        <h1 className={live ? 'sr-only' : 'font-serif text-4xl text-disc-grey'}>{t('watch.title')}</h1>
 
         {camera.kind === 'idle' && (
           <>
@@ -55,11 +59,7 @@ export function Watch() {
 
         {camera.kind === 'starting' && <p role="status">{t('watch.starting')}</p>}
 
-        {live && (
-          <p className="sr-only" role="status">
-            {t('watch.live')}
-          </p>
-        )}
+        {quiet && <OwlCaption />}
 
         {live && aimOpen && (
           <>
@@ -84,7 +84,11 @@ export function Watch() {
         )}
 
         {running && (
-          <div className="flex flex-wrap justify-center gap-3">
+          <div
+            role="group"
+            aria-label={t('watch.controls')}
+            className={`flex flex-wrap justify-center gap-3 transition-opacity duration-700 motion-reduce:transition-none focus-within:pointer-events-auto focus-within:opacity-100 ${fade}`}
+          >
             <Button icon={Square} onClick={stopWatching}>
               {t('watch.stop')}
             </Button>
