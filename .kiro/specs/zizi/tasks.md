@@ -37,13 +37,13 @@ Checkpoint: crude eyes follow a person on the Android phone over HTTPS, and at 6
 
 Night filming follows from 21:00 to 22:00.
 
-- [ ] 2.1 Owl SVG and controller, tuned against pointerSource
-  - Spotted eagle-owl SVG, owlTokens.ts, owlController.ts with the hand written spring, pointerSource, breathing, all seven states.
+- [x] 2.1 Owl SVG and controller, tuned against pointerSource
+  - Spotted eagle-owl SVG, owlTokens.ts, owlController.ts with the hand written spring and one loop, OwlLayer, PageHeader perch, pointerSource, breathing, all seven states.
   - Sway only from idle drift or stirring, never when re-acquiring during the lost hold.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
-- [ ] 2.2 trackerSource and the owl on Watch
-  - Video to stage mapping with cover crop and mirror, cached and recomputed only on resize.
+- [x] 2.2 trackerSource, the attention source and the owl on Watch
+  - Video to stage mapping with cover crop and mirror, cached and recomputed only on resize. attentionSource with the steadiness rules, tracker overlap matching, owlStateFromBrain.ts, captions and fading controls.
   - owlStateFromBrain.ts.
   - _Requirements: 4.1, 3.5_
 
@@ -75,7 +75,7 @@ Checkpoint: one walk past gives exactly one alarm and one saved sighting, npx vi
 ## Block 3, Thursday 22:00 to Friday 02:00: pages, PWA and icons
 
 - [ ] 3.1 Landing sequence with pointerSource
-  - Wake sequence with Motion, pointer following after waking, hoot after a tap, the text and both buttons.
+  - The landing sequence in design.md: Tap to listen, darkness, ambience and a distant hoot, the owl waking, drifting, then following the pointer, the text and both buttons, reduced motion fades.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
 
 - [ ] 3.2 Sightings page with settings UI and pairing QR code
@@ -83,7 +83,7 @@ Checkpoint: one walk past gives exactly one alarm and one saved sighting, npx vi
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 14.1_
 
 - [ ] 3.3 About page
-  - Small pointer owl paused off screen, folklore and flip, problem, layers, privacy, honest limits, sound credits, repo link.
+  - The perched owl in the header, folklore and flip, problem, layers, privacy, honest limits, sound credits, repo link.
   - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
 - [ ] 3.4 Pair page UI

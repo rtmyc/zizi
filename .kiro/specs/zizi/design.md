@@ -192,17 +192,59 @@ Notes:
 
 Head motion:
 
-- One small hand written spring in a single animation frame loop, with per state stiffness and damping (stiff when stirring, soft when locked). It exposes velocity for the roll, adds breathing and sway on top, and pauses when the owl is off screen or the tab is hidden.
-- Translate towards the target within a clamped range, with a CSS transform on an HTML wrapper.
+- One small hand written spring in a single animation frame loop, with per state stiffness and damping (stiff when stirring, soft when locked, quicker for a glance at the pointer). It exposes velocity for the roll, adds breathing and sway on top, clamps dt to 50 ms, and pauses when the tab is hidden.
+- The owl stays in place and turns its head: only a small drift for depth (a few percent of its width), and never travels to the target. The head wrapper takes the transform.
 - Roll (tilt) comes from the horizontal offset plus horizontal velocity, clamped to about 15 degrees.
 - Yaw is faked by parallax (the eye layer shifts further than the facial disc layer) and a slight horizontal squash.
 - Pupils never move inside the eyes. Pupil size comes from the luminance reading on Watch, or a fixed dark value elsewhere, plus a lock bonus.
 - The membrane sweeps diagonally from the inner upper corner.
 - Breathing is a slow additive rise and fall of about 1 to 2 percent over roughly 4 seconds.
-- The About owl stops its loop when scrolled out of view.
+- One loop for the one owl. It pauses when the page is hidden and resumes without a jump.
 - Reduced motion as in requirements 16.3 and 16.4.
 
 Video to stage mapping (trackerSource): compute the cover scale and crop offset from videoWidth, videoHeight and the stage size, mirror x for the front camera, and cache the result. Recompute only on resize, orientation change and loadedmetadata, never inside the animation loop.
+
+### One owl: layer, placement and look
+
+- components/owl/OwlLayer.tsx renders the one owl in an app level layer outside the routes, before the watch layer. It owns the controller and the attention source, and subscribes to the store through a transient subscription, never React state per frame.
+- Hero placement on / and /watch: about 60 percent of the viewport width on a phone in portrait, clamped to 560 px and to 70 percent of the viewport height, centred slightly above the middle (44 percent). Perch placement on /sightings, /about and /pair: the layer measures the perch slot in components/layout/PageHeader.tsx (56 px tall on phones, 64 px on larger screens) and scales to it.
+- The layer wrapper is one fixed element at hero size. Placement is a single transform (translate3d and scale) with a 700 ms ease transition. Reduced motion: a 180 ms crossfade, then the transform changes while hidden.
+- Z order: the debug view video, then the owl, then the aim preview frame, then page content and the page header. The owl is pointer-events-none.
+- Aim view on Watch: the owl is asleep and dimmed to 35 percent behind the preview. On Done, the preview fades to darkness and the owl wakes.
+- Look, back to front: facial disc (faint, controllable opacity, thin rim, a few barring arcs), ear tufts (nearly black, rising slightly on lock and alarm), the eye layer (socket, halo, iris with a radial gradient, pupil, catchlight, upper lids with feathered edges, membranes), then the beak. Colours come from CSS variables only, gradients are defined once in defs, and there are no SVG filters. Pupils and catchlights never move inside the eyes. The eye layer shifts further than the disc for parallax.
+- The owl directive until the brain exists: aim view open gives sleeping, camera live with motion and no person gives stirring, otherwise idle. The controller derives locked, lost and idle drift from the target. owlStateFromBrain.ts maps the brain once it exists.
+- With debug on, a control forces each owl state.
+
+### Attention source
+
+components/owl/sources/attentionSource.ts combines three inputs and is polled by the controller each frame (tick), so there is exactly one loop.
+
+- Person: from trackerSource, only while the camera is live. Pointer: from pointerSource. Motion: the centroid and level from trackerSource.
+- The pointer wins while it has moved in the last 1.5 seconds (a finger down counts as moving). When it has been still for 1.5 seconds, or the finger lifts, attention blends back to a present person over about 1.2 seconds. With nobody present, it holds the pointer's last position for 2 seconds, then idle drift applies.
+- While the brain is confirming or in alarm, the person always wins. Until the brain exists, this is never active. When the camera is off, only the pointer counts. ?owl=pointer forces pointer only.
+
+### Steadiness rules
+
+- Dead zone: changes under about 3 percent of the stage are ignored. Displacement is measured from the last accepted point, so slow movement still gets through.
+- The accepted point is smoothed with a time constant of about 200 ms before it reaches the spring.
+- A jump of more than 25 percent of the stage in one sample is accepted only if the next sample lands within 12 percent of it.
+- Eyes versus head: the tracker accepts eyes only after a face is seen in 2 consecutive samples, and keeps the 500 ms rule for falling back to the head.
+- The tracker matches the new box to the tracked box by overlap (intersection over union at least 0.1). A detection with no overlap is ignored unless the same new box appears in 2 consecutive samples, so the target never hops between people or onto a single false detection. Before this step the tracker chose the detection nearest the smoothed head point, which has no overlap test.
+- Motion centroid: trusted only when the motion level is at least 0.025 of the frame, for 2 samples, smoothed, with at most one stirring snap per burst. A burst ends after 500 ms without trusted motion, and the owl then freezes for at least 1.5 seconds. With nobody present, the owl never chases camera noise.
+
+### Captions
+
+components/watch/captionEngine.ts picks a caption from what the detector knows: whether someone is present, their side (left, centre, right), whether their box is growing (at least 15 percent over about 2 seconds), how long they have been watched, whether they are moving, and how long ago they left. A caption changes at most every 2 seconds. The status word is derived the same way until the brain exists.
+
+### Landing sequence
+
+1. A black screen with one faint line "Tap to listen." and a small "Continue without sound".
+2. After the choice: a few seconds of darkness as the ambience fades in (if sound is on), a distant hoot, then silence.
+3. The eyes open slowly, the membrane sweeps once, the faint face appears and the pupils settle.
+4. The owl drifts, searching, then locks onto the pointer or finger and follows.
+5. "Zizi is watching." fades in with Start watching and What is Zizi?
+6. On touch screens with no pointer, after drifting it turns to face straight out and holds, as if meeting the visitor's eyes (the controller's idle forward mode).
+7. Reduced motion shortens the sequence to fades.
 
 ## 6. The ZIZI mark
 
@@ -276,7 +318,7 @@ DynamoDB items:
 
 | Decision | Reason |
 |---|---|
-| Hand written head spring, Motion for sequences, not GSAP | Per state spring settings and direct velocity for the roll. Whether Motion's useSpring changes settings at runtime is unverified. GSAP's quickTo uses eases, not physical springs. |
+| Hand written spring and one writer per value, Motion for sequences, not GSAP | The owl controller writes every per frame value from one loop, with per state spring settings and direct velocity for the roll. Motion is used for the landing sequence, the placement glide and UI transitions. GSAP's quickTo uses eases, not physical springs. |
 | Tracker owns presence | The owl and the brain need the same debounced presence. Raw presence would flip the owl to lost on one missed frame and replay the sway. |
 | Precache the shell only, model and WASM at runtime | Visitors who only read Landing never download the model. Runtime CacheFirst keeps it offline after the first watch. |
 | registerType prompt | An automatic update could reload the page in the middle of a night watch. |

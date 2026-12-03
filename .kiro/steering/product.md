@@ -21,10 +21,10 @@ inclusion: always
 
 ## Pages
 
-1. Landing (/): black blurry darkness. After 2 to 3 seconds the eyes slowly open, the membrane sweeps, and the blur eases like eyes adjusting to the dark. Once awake, the owl's head follows the mouse cursor, or the touch point while a finger is down. A hoot plays after a tap. Text: "Zizi is watching." Buttons: Start watching, What is Zizi?
+1. Landing (/): the sequence in the design language below. A black screen, "Tap to listen.", then darkness, a distant hoot and the owl waking. Once awake, the owl follows the mouse cursor, or the touch point while a finger is down. Text: "Zizi is watching." Buttons: Start watching, What is Zizi?
 2. Watch (/watch): a near black screen with the owl following whoever moves. The camera picture is not shown, except in the aim view (a rounded preview right after the camera starts, so the owner can point the camera) and the debug view. Status line: asleep, stirring, watching, confirming, seen or queued. Controls: switch camera, mute, debug, aim, stop. The front camera is the default, so the screen faces the people being watched and they see the owl.
 3. Sightings (/sightings): each sighting with snapshot, time, label, confidence and status (alerted, confirmed, queued, dismissed, unconfirmed). A confirmed sighting with no paired phone says "Confirmed. No phone paired yet." with a link to pairing. On an owner phone, Sightings lists the alerts it received. Settings live here: pair a phone (QR code), the paired phone with unpair (pairing again replaces it), Confirm with AWS, confirmation delay, cooldown, clear data.
-4. What is Zizi (/about): a small owl at the top that follows the pointer and pauses when scrolled out of view, then the folklore and the flip, the problem in Zimbabwe, how it works (the layers, simply illustrated), privacy, honest limits, sound credits, a link to the repo.
+4. What is Zizi (/about): the owl perched small in the header, then the folklore and the flip, the problem in Zimbabwe, how it works (the layers, simply illustrated), privacy, honest limits, sound credits, a link to the repo.
 5. Pairing (/pair): reached from the QR code. It explains what will happen, asks for notification permission only after the owner taps Allow, and handles success and every error. Success shows the ZIZI mark with a slow bob. On iPhone, push needs ZIZI added to the home screen on iOS 16.4 or later, so it shows a short list of text steps there.
 
 Demo mode (?demo=1): louder sounds, a one tap debug overlay, about a 0.8 second confirmation and a 15 second cooldown, so the full flow fits in under 60 seconds.
@@ -38,6 +38,19 @@ Demo mode (?demo=1): louder sounds, a one tap debug overlay, about a 0.8 second 
 - Pel's fishing owl, along the Zambezi near Kariba, is roadmap colour only.
 - Tone: quiet, watchful, protective. Scary means tension, darkness and the feeling of being watched, never horror for its own sake. The cultural rules are in house-rules.md.
 
+## Design language: eyes in the dark
+
+- The eyes are the hero. There is one owl for the whole app. On Landing and Watch it is large and centred. On Sightings, About and Pair it perches small in the page header, still alive and still looking at you.
+- Darkness first. The owl is revealed, not drawn on. The yellow eyes are the brightest thing on screen. The pale facial disc is faint (about 15 to 25 percent visible), grows clearer on lock and is clearest in alarm. The ear tufts are dark shapes you barely make out.
+- A detector, not a mirror. The camera is the owl's sight and is never shown while watching, except in the aim view and the debug view.
+- Stillness, then sudden movement. Most of the time almost nothing moves. The owl holds dead still until something really moves, then turns deliberately. It never flits. No bouncy UI animation.
+- The owl speaks. A short caption in the owl's voice says what it sees, in the first person, quietly: "Quiet." "Something moved." "I see you." "To the left." "Closer." "Hold still." "I've told them." "Gone. I'm still watching." The plain status word stays small beside it. Captions are announced politely to screen readers. The voice is watchful and protective.
+- Type: Cormorant Garamond (the owl's voice and headings) and Inter (controls), both self-hosted with @fontsource and credited in CREDITS.md.
+- Colour: owl yellow only for the eyes and primary actions, pale disc grey for text, night green only in the aim and debug views. Near black everywhere else.
+- Controls on Watch are quiet: they show on tap or pointer movement and fade after about 4 seconds of stillness.
+- Sound (after a tap only): a low night ambience bed, a distant hoot now and then, a low heartbeat when locked, a screech on alarm. Silence is part of the design: the ambience drops away just before a lock on.
+- Landing sequence: a black screen with one faint line "Tap to listen." and a small "Continue without sound" option. After the tap, a few seconds of darkness as the ambience fades in, a distant hoot, then silence. The eyes open slowly, the membrane sweeps once, the faint face appears and the pupils settle. The owl drifts, searching, then locks onto the pointer or finger and follows. "Zizi is watching." fades in with Start watching and What is Zizi? On touch screens with no pointer, after drifting it turns to face straight out and holds, as if meeting the visitor's eyes. Reduced motion shortens it to fades.
+
 ## The owl
 
 - Species: spotted eagle-owl. Yellow irises with black pupils, which read well on black. Dark lid rims, a pale grey finely barred facial disc with a dark rim, a small dark hooked beak, and feathered ear tufts. Its soft hoot is the one heard around homesteads and tied to the omen. All colours are defined once as CSS variables in styles/index.css. owlTokens.ts holds the owl's non-colour numbers and references those variables.
@@ -49,10 +62,10 @@ Demo mode (?demo=1): louder sounds, a one tap debug overlay, about a 0.8 second 
   - It holds a long frozen stillness of the head, then snaps its head towards movement.
   - When the target leaves, it keeps staring at the spot where the person vanished for a few seconds, then drifts.
   - While nothing is detected, the face breathes with a slow, subtle rise and fall. When it stirs or locks on, it holds its breath.
-- One owl controller drives every owl in the app. It follows any target source: the camera tracker on Watch, the pointer on Landing and About.
+- One owl and one controller drive the whole app. It follows an attention source that combines the camera tracker (Watch only) and the pointer, with the pointer winning while it moves.
 - States: sleeping, waking, idle drift, stirring, locked, alarm, lost.
 - Atmosphere: near black. The camera picture is never shown while watching, so ZIZI is a watcher and not a mirror. The Watch screen is darkness with animated film grain and a vignette, and eyes that follow you. No bounding boxes by default. A debug toggle shows the feed with boxes, the face box, the gaze point, state, FPS, inference time, delegate, score threshold, the raw model answer and build id.
-- Sound: an occasional distant spotted eagle-owl hoot when idle, a low heartbeat when locked, a barn owl screech on every alarm the watcher raises (confirmed, queued or unconfirmed), never on dismissed. The maintainer sources the recordings, CC0 or CC BY only. Mute toggle. Sound only plays after a tap.
+- Sound: a low night ambience bed, an occasional distant spotted eagle-owl hoot when idle, a low heartbeat when locked, a barn owl screech on every alarm the watcher raises (confirmed, queued or unconfirmed), never on dismissed. The ambience drops away just before a lock on. The maintainer sources the recordings, CC0 or CC BY only. Mute toggle. Sound only plays after a tap.
 
 ## The ZIZI mark
 

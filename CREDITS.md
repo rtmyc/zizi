@@ -14,3 +14,9 @@
 ## Libraries
 
 - MediaPipe Tasks Vision, @mediapipe/tasks-vision 1.2.3, Apache License 2.0 (from the package metadata). Its WebAssembly files are copied into web/public/wasm at build time.
+
+
+## Fonts
+
+- Cormorant Garamond, via @fontsource/cormorant-garamond 5.3.0. Licence: SIL Open Font License 1.1 (from the package metadata).
+- Inter, via @fontsource/inter 5.3.0. Licence: SIL Open Font License 1.1 (from the package metadata).

@@ -18,11 +18,11 @@ Tags: [Thu] is built on Thursday, [Fri] on Friday. "The ZIZI app" means the web 
 
 User story: as a visitor, I want the owl to wake and watch me, so that I feel the product before I read about it.
 
-1.1 WHEN the Landing page loads, THE ZIZI app SHALL show black blurry darkness, and after 2 to 3 seconds the eyes SHALL open slowly, the membrane SHALL sweep, and the blur SHALL ease.
-1.2 WHILE the owl is awake, THE ZIZI app SHALL turn the owl's head towards the mouse cursor, or the touch point while a finger is down.
+1.1 WHEN the Landing page loads, THE ZIZI app SHALL show a black screen with one faint line "Tap to listen." and a small "Continue without sound" option. After the choice, it SHALL show a few seconds of darkness (with the ambience fading in when sound is on, then a distant hoot, then silence), then the eyes SHALL open slowly, the membrane SHALL sweep once, the faint face SHALL appear and the pupils SHALL settle.
+1.2 WHILE the owl is awake, THE ZIZI app SHALL let it drift, searching, then lock onto the mouse cursor or the touch point while a finger is down, and follow it. THE text "Zizi is watching." SHALL fade in with the buttons Start watching and What is Zizi?
 1.3 WHEN the finger lifts, THE ZIZI app SHALL treat the target as gone and the owl SHALL enter its lost behaviour.
-1.4 WHEN the visitor first taps, THE ZIZI app SHALL play a hoot, and SHALL play no sound before that tap.
-1.5 THE ZIZI app SHALL show the text "Zizi is watching." with the buttons Start watching and What is Zizi?
+1.4 THE ZIZI app SHALL play no sound before the visitor chooses to listen with a tap.
+1.5 WHERE the device has no pointer, THE ZIZI app SHALL, after drifting, turn the owl to face straight out and hold. WHERE prefers-reduced-motion is set, the sequence SHALL be shortened to fades.
 
 ## 2. Camera lifecycle [Thu]
 
@@ -48,11 +48,11 @@ User story: as an owner, I want ZIZI to notice people cheaply and accurately, so
 
 User story: as a viewer, I want the owl to move like a real owl, so that it feels alive and watchful.
 
-4.1 THE ZIZI app SHALL drive every owl with one controller that follows any target source, and SHALL support the states sleeping, waking, idle drift, stirring, locked, alarm and lost.
-4.2 THE ZIZI app SHALL keep the pupils fixed inside the eyes and move the whole face instead, with roll from the horizontal offset and speed, and yaw faked by parallax.
-4.3 WHEN the owl acquires a target from idle drift or stirring, THE ZIZI app SHALL sway it side to side for about 0.8 seconds, then follow. WHEN it re-acquires a target during the lost hold, THE ZIZI app SHALL follow at once with no sway. WHEN the target leaves, THE ZIZI app SHALL hold on the last seen position for 3 seconds, then drift.
-4.4 WHILE nothing is detected, THE ZIZI app SHALL breathe the face slowly, hold long frozen stillness, and sweep the membrane every 6 to 14 seconds. WHILE stirring or locked, THE ZIZI app SHALL hold its breath. THE pupils SHALL dilate in the dark and further on lock.
-4.5 WHILE an owl is off screen, THE ZIZI app SHALL stop that owl's animation loop.
+4.1 THE ZIZI app SHALL render exactly one owl and run one animation loop, in an app level layer outside the routes. It SHALL be large and centred on / and /watch, and perched small (about 56 px tall on phones, 64 px on larger screens) in a shared page header on /sightings, /about and /pair, gliding between placements in about 700 ms with a compositor transform (a crossfade under reduced motion) and tracking while it moves.
+4.2 THE owl SHALL keep the pupils fixed inside the eyes and stay in place, turning its head instead: a small drift for depth, roll from the horizontal offset and speed (clamped to about 15 degrees), and yaw faked by a slight horizontal squash with the eye layer shifting further than the facial disc. It SHALL aim at the filtered gaze target, the eyes when a face is visible and otherwise the head.
+4.3 WHILE the pointer has moved in the last 1.5 seconds (or a finger is down), THE owl SHALL glance at it. WHEN it has been still for 1.5 seconds or the finger lifts, attention SHALL blend back to a present person over about 1.2 seconds. WHILE the brain is confirming or in alarm, the person SHALL always win. WHERE the camera is off, only the pointer SHALL count. WHERE the URL has ?owl=pointer, only the pointer SHALL count.
+4.4 THE owl SHALL hold dead still until the target really moves: a dead zone of about 3 percent of the stage, smoothing with a time constant of about 200 ms, a jump of more than 25 percent accepted only if the next sample confirms it, and eyes accepted only after a face is seen in 2 consecutive samples. THE tracker SHALL follow the same person by matching boxes by overlap. THE motion centroid SHALL be trusted only above a minimum motion area, and stirring SHALL snap at most once per burst of motion, then freeze for at least 1.5 seconds.
+4.5 WHEN the owl acquires a target from idle drift or stirring, THE owl SHALL sway for about 0.8 seconds and then follow, and SHALL not sway when re-acquiring during the 3 second lost hold. WHILE idle, it SHALL breathe, hold the head still for 4 to 9 seconds and sweep the membrane every 6 to 14 seconds. WHILE stirring, locked or in alarm, it SHALL hold its breath. THE facial disc SHALL grow clearer on lock and be clearest in alarm. THE loop SHALL pause while the page is hidden and resume without a jump.
 
 ## 5. Atmosphere, sound and mute [Thu]
 
@@ -60,9 +60,9 @@ User story: as a viewer, I want a dark, tense look and sound, so that the experi
 
 5.1 THE ZIZI app SHALL never show the camera picture while watching. The Watch background SHALL be near black with animated film grain and a vignette, and no bounding boxes by default. The picture SHALL show only in the aim view and the debug view. The aim view SHALL open right after the camera starts or switches as a clear preview in a rounded frame reading "Point me at what you want watched, then tap Done.", fade to darkness on Done, and be reopened by a control on Watch.
 5.2 WHERE debug is on, THE ZIZI app SHALL show the feed with the person boxes, the face box and the gaze point, and a panel with state, FPS, inference time and rate, delegate, face detector status, score threshold, aim, motion level, luminance, the raw model answer (detection count, top score and category, top raw box in pixels), build id and "update waiting" when a new service worker is waiting. While debug is on, the Watching indicator on other routes SHALL show the inference rate and motion level. THE ZIZI app SHALL log the push subscription JSON to the console in debug mode.
-5.3 WHEN the owner has tapped at least once, THE ZIZI app SHALL play an occasional distant hoot when idle, a low heartbeat when locked on Watch, and a screech on every alarm the watcher raises (confirmed, queued or unconfirmed), never on dismissed.
+5.3 WHEN the owner has tapped at least once, THE ZIZI app SHALL play a low night ambience bed (dropping away just before a lock on), an occasional distant hoot when idle, a low heartbeat when locked on Watch, and a screech on every alarm the watcher raises (confirmed, queued or unconfirmed), never on dismissed.
 5.4 THE ZIZI app SHALL provide a mute toggle that silences all sound.
-5.5 THE ZIZI app SHALL show a status line (asleep, stirring, watching, confirming, seen or queued) that is announced politely to screen readers.
+5.5 THE ZIZI app SHALL show on Watch a caption line in the owl's voice (Quiet, Something moved, I see you, To the left, To the right, Closer, Hold still, Gone. I'm still watching) that changes at most every 2 seconds and is announced politely to screen readers, with the plain status word (asleep, stirring, watching, confirming, seen or queued) small beside it. The controls on Watch SHALL show on tap or pointer movement and fade after about 4 seconds of stillness.
 
 ## 6. Event brain and cooldown [Thu]
 
@@ -96,7 +96,7 @@ User story: as an owner, I want to review sightings and tune ZIZI in one place, 
 
 User story: as a visitor, I want to understand the story, the technology and the limits, so that I can trust ZIZI.
 
-9.1 THE ZIZI app SHALL show a small owl at the top that follows the pointer and pauses when scrolled out of view.
+9.1 THE ZIZI app SHALL show the owl perched in the page header, still alive and looking at the visitor.
 9.2 THE ZIZI app SHALL present the folklore and the flip, with the Sebele, Mundy, Fritz and Guerbois (2022) source, and the problem in Zimbabwe.
 9.3 THE ZIZI app SHALL explain how it works with the layers simply illustrated, and state privacy and the honest limits: people only, some light needed, the screen must stay on and the phone should stay plugged in, people far from the camera look small so short range works best (the real range is unverified until measured), and the real one time download size. It SHALL also say that snapshots sent for confirmation are processed by Amazon Rekognition, and that AWS documents that it may use and store AI service content for service improvement unless the account opts out through an AWS Organizations AI services opt-out policy.
 9.4 THE ZIZI app SHALL list the sound credits and link to the repo.

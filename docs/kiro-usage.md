@@ -36,3 +36,9 @@ This log records every build step: when it happened, which Kiro features were us
 - Date and time: Thursday 3 December 2026, 17:25.
 - Kiro features used: spec (new task 1.5, requirements 2.1, 3.2 to 3.5, 5.1, 5.2, 9.3 and 15.2 to 15.5, design sections 1 to 3 and 9), steering (house rules 18 and 19, tech, product and structure updated).
 - What changed: the CPU delegate is now the default with ?delegate=gpu opt in, the score threshold is 0.3, and the debug panel shows the raw model answer. The tracker aims at the head, and a lazily loaded face detector refines it to the eye midpoint. The front camera is the default with a switch control, and the camera picture is hidden while watching except in the aim view and the debug view. The resume notice reads in seconds for short gaps, the WASM copy skips unchanged files and the dev watcher ignores them. Documented the global cost cap, validation, IAM and privacy notes, and extended the public check for ARNs, deployment config and stray images.
+
+## Step 4: design language, the owl and its attention
+
+- Date and time: Thursday 3 December 2026, 19:06.
+- Kiro features used: spec tasks 2.1 and 2.2 (requirements 1.1 to 1.5, 4.1 to 4.5, 5.3, 5.5 and 9.1, design section 5), steering (product design language, tech animation decision, structure updated).
+- What changed: added the design language to product.md and the landing sequence, perch, attention and steadiness rules to design.md. Built the spotted eagle-owl SVG, its controller with one animation loop and hand written spring, the app level owl layer with hero and perch placements, a shared page header, the pointer and attention sources, and tracker matching by overlap. Added the owl caption line, fading Watch controls, a debug control to force owl states, and self-hosted Cormorant Garamond and Inter. Removed the crude eyes.

@@ -16,11 +16,12 @@ web/                   the PWA (also .node-version, .env.example, index.html, vi
   src/
     main.tsx, App.tsx, routes.tsx, sw.ts
     pages/             Landing.tsx, Watch.tsx, Sightings.tsx, About.tsx, Pair.tsx
-    components/owl/    Owl.tsx (SVG), owlController.ts (includes the hand written spring), owlTokens.ts, owlStateFromBrain.ts
-    components/owl/sources/  pointerSource.ts, trackerSource.ts, stageMapping.ts, sourceTypes.ts
+    components/owl/    Owl.tsx (SVG), OwlLayer.tsx (the one app level owl), owlController.ts (one loop, the hand written spring), owlParts.ts, owlTokens.ts, owlStateFromBrain.ts
+    components/owl/sources/  pointerSource.ts, trackerSource.ts, attentionSource.ts, stageMapping.ts, sourceTypes.ts
     components/brand/  OwlMark.tsx (also exported as the SVG used for icons)
-    components/ui/     shared presentational components
-    components/watch/  WatchLayer.tsx (app level video), WatchingIndicator.tsx, ResumeNoticeRegion.tsx, CrudeEyes.tsx, DebugOverlay.tsx
+    components/layout/ PageHeader.tsx (owl perch slot, title, navigation, Watching indicator)
+    components/ui/     shared presentational components, usePrefersReducedMotion.ts
+    components/watch/  WatchLayer.tsx (app level video), WatchingIndicator.tsx, ResumeNoticeRegion.tsx, OwlCaption.tsx, captionEngine.ts, useFadingControls.ts, DebugOverlay.tsx
     core/              framework free modules, no React imports
       camera/          cameraManager.ts, cameraTypes.ts
       vision/          motionGate.ts, personDetector.ts, faceDetector.ts, mediapipe.ts, tracker.ts, visionLoop.ts, visionTypes.ts
