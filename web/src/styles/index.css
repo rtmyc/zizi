@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-night: #050706;
+  --color-night-green: #5dff9a;
+  --color-owl-yellow: #f2c230;
+  --color-disc-grey: #b8bab2;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--color-night);
+  color: var(--color-disc-grey);
+  font-family: var(--font-sans);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--color-owl-yellow);
+  outline-offset: 3px;
+}
