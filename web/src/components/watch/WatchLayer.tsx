@@ -4,25 +4,34 @@ import { WatchingIndicator } from '@/components/watch/WatchingIndicator';
 import { t } from '@/i18n/t';
 import { useZiziStore } from '@/store/zizi';
 
+const hiddenClass = 'pointer-events-none fixed bottom-0 right-0 size-px opacity-0';
+const debugClass = 'pointer-events-none fixed inset-0 size-full object-cover';
+const frameClass =
+  'pointer-events-none fixed left-1/2 top-1/2 h-[55dvh] w-[min(92vw,34rem)] -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-night-green/40 object-cover transition-opacity duration-700 motion-reduce:transition-none';
+
 export function WatchLayer() {
   const { pathname } = useLocation();
   const attachVideo = useZiziStore((state) => state.attachVideo);
   const mirrored = useZiziStore((state) => state.camera.kind === 'live' && state.camera.facing === 'user');
-  const onWatch = pathname === '/watch';
+  const aimOpen = useZiziStore((state) => state.aimOpen);
+  const debugEnabled = useZiziStore((state) => state.debug.enabled);
 
-  const visible = `fixed inset-0 size-full object-cover ${mirrored ? '-scale-x-100' : ''}`;
-  const hidden = 'pointer-events-none fixed bottom-0 right-0 size-px opacity-0';
+  const onWatch = pathname === '/watch';
+  const shown = onWatch && (debugEnabled || aimOpen);
+
+  let className = hiddenClass;
+  if (onWatch) className = debugEnabled ? debugClass : `${frameClass} ${aimOpen ? 'opacity-100' : 'opacity-0'}`;
 
   return (
     <>
       <video
         ref={attachVideo}
-        className={onWatch ? visible : hidden}
+        className={`${className} ${mirrored ? '-scale-x-100' : ''}`}
         playsInline
         muted
         autoPlay
-        aria-hidden={!onWatch}
-        aria-label={onWatch ? t('watch.videoLabel') : undefined}
+        aria-hidden={!shown}
+        aria-label={shown ? t('watch.videoLabel') : undefined}
       />
       <ResumeNoticeRegion />
       {!onWatch && <WatchingIndicator />}

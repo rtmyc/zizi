@@ -6,7 +6,7 @@ export interface UserSettings {
   cooldownMs: number;
 }
 
-export const defaultScoreThreshold = 0.4;
+export const defaultScoreThreshold = 0.3;
 
 export const brainDefaults: BrainConfig = {
   confirmDelayMs: 1500,

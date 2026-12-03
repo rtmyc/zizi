@@ -33,8 +33,8 @@ function errorCode(error: unknown): CameraErrorCode {
   }
 }
 
-function readFacing(value: string | undefined): CameraFacing | 'unknown' {
-  return value === 'environment' || value === 'user' ? value : 'unknown';
+function readFacing(value: string | undefined, requested: CameraFacing): CameraFacing {
+  return value === 'environment' || value === 'user' ? value : requested;
 }
 
 function stopTracks(stream: MediaStream): void {
@@ -54,7 +54,7 @@ export function createCameraManager(): CameraManager {
   let generation = 0;
   let stream: MediaStream | null = null;
   let attached: HTMLVideoElement | null = null;
-  let wantedFacing: CameraFacing = 'environment';
+  let wantedFacing: CameraFacing = 'user';
   let pending: Promise<void> | null = null;
 
   function setStatus(next: CameraStatus): void {
@@ -135,14 +135,14 @@ export function createCameraManager(): CameraManager {
     const settings = track?.getSettings();
     setStatus({
       kind: 'live',
-      facing: readFacing(settings?.facingMode),
+      facing: readFacing(settings?.facingMode, facing),
       width: settings?.width ?? video.videoWidth,
       height: settings?.height ?? video.videoHeight,
     });
   }
 
-  function start(video: HTMLVideoElement, facing: CameraFacing = 'environment'): Promise<void> {
-    if (attached === video && (pending || stream)) return pending ?? Promise.resolve();
+  function start(video: HTMLVideoElement, facing: CameraFacing = 'user'): Promise<void> {
+    if (attached === video && (pending || stream) && facing === wantedFacing) return pending ?? Promise.resolve();
     if (attached !== null || stream) stop();
 
     generation += 1;

@@ -1,5 +1,5 @@
 import { createCameraManager, type CameraManager } from '@/core/camera/cameraManager';
-import type { CameraStatus } from '@/core/camera/cameraTypes';
+import type { CameraFacing, CameraStatus } from '@/core/camera/cameraTypes';
 import { createVisionLoop, type VisionOptions } from '@/core/vision/visionLoop';
 import type { MotionReading, TargetState, VisionStats } from '@/core/vision/visionTypes';
 
@@ -22,6 +22,7 @@ export interface SessionOptions {
 
 export interface WatchSession {
   start(video: HTMLVideoElement): Promise<void>;
+  switchCamera(): Promise<void>;
   stop(): void;
 }
 
@@ -43,6 +44,7 @@ export function createWatchSession(
   );
 
   let video: HTMLVideoElement | null = null;
+  let facing: CameraFacing = 'user';
   let unsubscribe: (() => void) | null = null;
   let status: CameraStatus = { kind: 'idle' };
   let hiddenAt: number | null = null;
@@ -112,7 +114,7 @@ export function createWatchSession(
       if (!released) camera.stop();
       released = false;
       pendingNotice = { fromMs: left ?? returnedAt, toMs: returnedAt };
-      void camera.start(video);
+      void camera.start(video, facing);
       return;
     }
 
@@ -126,7 +128,13 @@ export function createWatchSession(
       document.addEventListener('visibilitychange', onVisibilityChange);
     }
     video = target;
-    await camera.start(target);
+    await camera.start(target, facing);
+  }
+
+  async function switchCamera(): Promise<void> {
+    if (!video) return;
+    facing = facing === 'user' ? 'environment' : 'user';
+    await camera.start(video, facing);
   }
 
   function stop(): void {
@@ -144,5 +152,5 @@ export function createWatchSession(
     video = null;
   }
 
-  return { start, stop };
+  return { start, switchCamera, stop };
 }

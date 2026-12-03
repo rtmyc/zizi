@@ -1,10 +1,13 @@
+import { createFaceDetector } from '@/core/vision/faceDetector';
 import { createMotionGate, idleMotion } from '@/core/vision/motionGate';
 import { createPersonDetector } from '@/core/vision/personDetector';
 import { absentTarget, createTracker } from '@/core/vision/tracker';
 import type {
+  Box,
   Delegate,
   Detection,
   DetectorStatus,
+  FaceObservation,
   MotionReading,
   TargetState,
   VisionStats,
@@ -47,15 +50,19 @@ export function createVisionLoop(sink: VisionSink, options: VisionOptions): Visi
     assetBase: options.assetBase,
     scoreThreshold: options.scoreThreshold,
   });
+  const faceDetector = createFaceDetector({ assetBase: options.assetBase });
 
   let video: HTMLVideoElement | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let loading: Promise<void> | null = null;
+  let faceLoading: Promise<void> | null = null;
   let status: DetectorStatus = 'idle';
+  let faceStatus: DetectorStatus = 'idle';
   let delegate: Delegate | null = null;
   let costMs: number | null = null;
   let rate = 0;
   let boxes: Detection[] = [];
+  let faceBoxes: Box[] = [];
   let targetPresent = false;
   let lastMotionAt: number | null = null;
   let lastMotionSampleAt = Number.NEGATIVE_INFINITY;
@@ -67,7 +74,16 @@ export function createVisionLoop(sink: VisionSink, options: VisionOptions): Visi
   let fellBack = false;
 
   function publish(): void {
-    sink.setStats({ detector: status, delegate, inferenceMs: costMs ?? 0, inferenceRate: rate, boxes });
+    sink.setStats({
+      detector: status,
+      face: faceStatus,
+      delegate,
+      inferenceMs: costMs ?? 0,
+      inferenceRate: rate,
+      boxes,
+      faces: faceBoxes,
+      raw: detector.raw,
+    });
   }
 
   function load(preferred: Delegate): void {
@@ -90,6 +106,24 @@ export function createVisionLoop(sink: VisionSink, options: VisionOptions): Visi
     loading = run;
   }
 
+  function loadFace(): void {
+    faceStatus = 'loading';
+    publish();
+    const run: Promise<void> = faceDetector.load(delegate ?? options.preferredDelegate).then(
+      () => {
+        if (faceLoading !== run) return;
+        faceStatus = 'ready';
+        publish();
+      },
+      () => {
+        if (faceLoading !== run) return;
+        faceStatus = 'error';
+        publish();
+      },
+    );
+    faceLoading = run;
+  }
+
   function onInferenceError(): void {
     errors += 1;
     if (delegate === 'GPU' && !fellBack) {
@@ -104,6 +138,17 @@ export function createVisionLoop(sink: VisionSink, options: VisionOptions): Visi
     }
   }
 
+  function findFaces(target: HTMLVideoElement, startedAt: number): FaceObservation[] {
+    if (faceStatus === 'idle') loadFace();
+    if (faceStatus !== 'ready') return [];
+    try {
+      return faceDetector.detect(target, startedAt);
+    } catch {
+      faceStatus = 'error';
+      return [];
+    }
+  }
+
   function infer(target: HTMLVideoElement): void {
     const startedAt = performance.now();
     let detections: Detection[];
@@ -113,6 +158,7 @@ export function createVisionLoop(sink: VisionSink, options: VisionOptions): Visi
       onInferenceError();
       return;
     }
+    const faces = detections.length > 0 ? findFaces(target, startedAt) : [];
     const finishedAt = performance.now();
 
     const cost = finishedAt - startedAt;
@@ -127,9 +173,10 @@ export function createVisionLoop(sink: VisionSink, options: VisionOptions): Visi
     lastVideoTime = target.currentTime;
     errors = 0;
 
-    const state = tracker.update(detections, finishedAt);
+    const state = tracker.update(detections, finishedAt, faces);
     targetPresent = state.present;
     boxes = detections;
+    faceBoxes = faces.map((face) => face.box);
     sink.setTarget(state);
     publish();
   }
@@ -198,6 +245,7 @@ export function createVisionLoop(sink: VisionSink, options: VisionOptions): Visi
     targetPresent = false;
     rate = 0;
     boxes = [];
+    faceBoxes = [];
     gate.reset();
     tracker.reset();
     sink.setMotion(idleMotion);
@@ -208,8 +256,11 @@ export function createVisionLoop(sink: VisionSink, options: VisionOptions): Visi
   function dispose(): void {
     stop();
     loading = null;
+    faceLoading = null;
     detector.close();
+    faceDetector.close();
     status = 'idle';
+    faceStatus = 'idle';
     delegate = null;
     costMs = null;
     publish();

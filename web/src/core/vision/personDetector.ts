@@ -1,10 +1,12 @@
 import type { ObjectDetector } from '@mediapipe/tasks-vision';
-import type { Delegate, Detection } from '@/core/vision/visionTypes';
+import { loadVision } from '@/core/vision/mediapipe';
+import type { Delegate, Detection, RawDetection } from '@/core/vision/visionTypes';
 
 export interface PersonDetector {
   load(preferred: Delegate): Promise<{ delegate: Delegate }>;
   detect(video: HTMLVideoElement, nowMs: number): Detection[];
   close(): void;
+  readonly raw: RawDetection | null;
 }
 
 export interface PersonDetectorOptions {
@@ -23,6 +25,7 @@ export function createPersonDetector(options: PersonDetectorOptions): PersonDete
   let detector: ObjectDetector | null = null;
   let generation = 0;
   let lastTimestamp = Number.NEGATIVE_INFINITY;
+  let raw: RawDetection | null = null;
 
   async function load(preferred: Delegate): Promise<{ delegate: Delegate }> {
     generation += 1;
@@ -30,8 +33,7 @@ export function createPersonDetector(options: PersonDetectorOptions): PersonDete
     detector?.close();
     detector = null;
 
-    const vision = await import('@mediapipe/tasks-vision');
-    const fileset = await vision.FilesetResolver.forVisionTasks(`${options.assetBase}wasm`);
+    const { vision, fileset } = await loadVision(options.assetBase);
 
     async function create(delegate: Delegate): Promise<ObjectDetector> {
       return vision.ObjectDetector.createFromOptions(fileset, {
@@ -59,6 +61,7 @@ export function createPersonDetector(options: PersonDetectorOptions): PersonDete
     }
     detector = created;
     lastTimestamp = Number.NEGATIVE_INFINITY;
+    raw = null;
     return { delegate: used };
   }
 
@@ -73,8 +76,17 @@ export function createPersonDetector(options: PersonDetectorOptions): PersonDete
     const result = detector.detectForVideo(video, timestamp);
 
     const detections: Detection[] = [];
+    let top: { score: number; category: string | null; box: RawDetection['topBox'] } | null = null;
     for (const item of result.detections) {
       const box = item.boundingBox;
+      const score = item.categories[0]?.score ?? 0;
+      if (box && (!top || score > top.score)) {
+        top = {
+          score,
+          category: item.categories[0]?.categoryName ?? null,
+          box: { x: box.originX, y: box.originY, w: box.width, h: box.height },
+        };
+      }
       if (!box) continue;
       const x = clamp01(box.originX / width);
       const y = clamp01(box.originY / height);
@@ -85,9 +97,15 @@ export function createPersonDetector(options: PersonDetectorOptions): PersonDete
           w: Math.min(1 - x, box.width / width),
           h: Math.min(1 - y, box.height / height),
         },
-        score: item.categories[0]?.score ?? 0,
+        score,
       });
     }
+    raw = {
+      count: result.detections.length,
+      topScore: top?.score ?? null,
+      topCategory: top?.category ?? null,
+      topBox: top?.box ?? null,
+    };
     return detections;
   }
 
@@ -97,5 +115,12 @@ export function createPersonDetector(options: PersonDetectorOptions): PersonDete
     detector = null;
   }
 
-  return { load, detect, close };
+  return {
+    load,
+    detect,
+    close,
+    get raw() {
+      return raw;
+    },
+  };
 }

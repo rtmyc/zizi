@@ -35,6 +35,7 @@ export function createTrackerSource(): TargetSource {
           present: target.present,
           at: target.lastSeenAt ?? performance.now(),
           kind: 'person',
+          aim: target.aim,
           light: motion.luminance,
         };
         listener(gaze);

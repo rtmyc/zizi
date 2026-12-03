@@ -1,6 +1,6 @@
 export interface UrlFlags {
   demo: boolean;
-  forceCpu: boolean;
+  useGpu: boolean;
   score: number | null;
 }
 
@@ -13,7 +13,7 @@ export function readUrlFlags(search: string): UrlFlags {
   const score = scoreText === null ? Number.NaN : Number.parseFloat(scoreText);
   return {
     demo: params.get('demo') === '1',
-    forceCpu: params.get('delegate') === 'cpu',
+    useGpu: params.get('delegate') === 'gpu',
     score: Number.isFinite(score) && score >= minScore && score <= maxScore ? score : null,
   };
 }
