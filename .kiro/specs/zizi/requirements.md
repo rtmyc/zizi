@@ -28,7 +28,7 @@ User story: as a visitor, I want the owl to wake and watch me, so that I feel th
 
 User story: as an owner, I want the camera to start reliably and release cleanly, so that the watcher works and does not drain the phone.
 
-2.1 WHEN the owner starts watching, THE ZIZI app SHALL open one camera stream, preferring the back camera, and keep that single stream for the whole session.
+2.1 WHEN the owner starts watching, THE ZIZI app SHALL open one camera stream from the front camera by default, keep that single stream for the whole session, and let the owner switch between the front and back cameras. Coordinates SHALL be mirrored for the front camera so the owl turns towards where a person stands relative to the screen.
 2.2 WHEN the owner taps Stop, the camera restarts or the site closes, THE ZIZI app SHALL stop every track of the stream. WHILE watching, THE ZIZI app SHALL keep the camera and the vision loop running when the owner moves between routes, with the video in an app level layer, and SHALL show a Watching indicator with a Stop button on every route except Watch.
 2.3 IF the camera fails to start, THEN THE ZIZI app SHALL show the matching message and action from the camera error table in design.md.
 2.4 WHEN the page becomes hidden, THE ZIZI app SHALL pause the watcher, and IF it stays hidden for 10 seconds, THEN THE ZIZI app SHALL stop every track. WHEN the page becomes visible within 10 seconds, THE ZIZI app SHALL check that the track is live and restart it if not. WHEN it becomes visible after a release, THE ZIZI app SHALL restart the camera without a tap, announce politely that it stopped watching from HH:MM to HH:MM, dismiss the notice itself, and IF the restart fails, THEN show the matching camera error with Retry.
@@ -39,10 +39,10 @@ User story: as an owner, I want the camera to start reliably and release cleanly
 User story: as an owner, I want ZIZI to notice people cheaply and accurately, so that the phone stays cool and the owl follows the right thing.
 
 3.1 THE ZIZI app SHALL difference a 64 by 48 greyscale copy of each sampled frame against the previous one, compare the result with an adaptive threshold above a running noise floor, and report moving, the motion centroid and the mean luminance.
-3.2 WHILE the brain asks for the model, THE ZIZI app SHALL run person detection on the main thread (people only, up to 3 results, score about 0.4). Until the brain exists, the model SHALL run while the motion gate is open, for 5 seconds after it closes and while a person is held. WHILE asleep, it SHALL run one heartbeat inference every 2 seconds.
-3.3 THE ZIZI app SHALL adapt the inference rate between 2 and 10 a second, keeping inference under about 35 percent of main thread time.
-3.4 WHERE the GPU delegate is unavailable or fails, THE ZIZI app SHALL fall back to the CPU delegate. WHERE the URL has ?delegate=cpu, THE ZIZI app SHALL use the CPU delegate. WHERE the URL has ?score=0.3 (or another value from 0.05 to 0.95), THE ZIZI app SHALL use it as the detection score threshold.
-3.5 THE tracker SHALL smooth its output with a time constant, so that it behaves the same at 2 or 10 updates a second, and SHALL be the only owner of presence: present SHALL stay true until no detection has arrived for holdMs, the larger of 400 ms and twice the measured interval between the last two inferences, capped at 1200 ms. It SHALL report present, position, size and when the target was last seen.
+3.2 WHILE the brain asks for the model, THE ZIZI app SHALL run person detection on the main thread (people only, up to 3 results, score about 0.3). Until the brain exists, the model SHALL run while the motion gate is open, for 5 seconds after it closes and while a person is held. WHILE asleep, it SHALL run one heartbeat inference every 2 seconds. THE ZIZI app SHALL adapt the inference rate between 2 and 10 a second, keeping person and face inference under about 35 percent of main thread time.
+3.3 THE ZIZI app SHALL use the CPU delegate by default. WHERE the URL has ?delegate=gpu, THE ZIZI app SHALL use the GPU delegate, and IF it fails, THEN fall back to the CPU delegate. WHERE the URL has ?score=0.3 (or another value from 0.05 to 0.95), THE ZIZI app SHALL use it as the detection score threshold.
+3.4 THE tracker SHALL aim at the head point (the box top plus 12 percent of its height, clamped to the frame), smooth its output with a time constant, and be the only owner of presence: present SHALL stay true until no detection has arrived for holdMs, the larger of 400 ms and twice the measured interval between the last two inferences, capped at 1200 ms. It SHALL report present, position, size, aim and when the target was last seen.
+3.5 WHILE a person is present, THE ZIZI app SHALL run a lazily loaded face detector inside the same time budget. WHEN a face inside the tracked person was found in the last 500 ms, the target SHALL be the midpoint of its two eye keypoints, otherwise the head point, blended smoothly so the target never jumps.
 
 ## 4. Owl behaviour [Thu]
 
@@ -58,8 +58,8 @@ User story: as a viewer, I want the owl to move like a real owl, so that it feel
 
 User story: as a viewer, I want a dark, tense look and sound, so that the experience is scary and beautiful without being horror for its own sake.
 
-5.1 THE ZIZI app SHALL show the Watch feed blurred, darkened and tinted night vision green, with animated film grain and a vignette, and no bounding boxes by default.
-5.2 WHERE debug is on, THE ZIZI app SHALL show boxes, state, FPS, inference time, delegate, score threshold, build id and "update waiting" when a new service worker is waiting, and SHALL log the push subscription JSON to the console.
+5.1 THE ZIZI app SHALL never show the camera picture while watching. The Watch background SHALL be near black with animated film grain and a vignette, and no bounding boxes by default. The picture SHALL show only in the aim view and the debug view. The aim view SHALL open right after the camera starts or switches as a clear preview in a rounded frame reading "Point me at what you want watched, then tap Done.", fade to darkness on Done, and be reopened by a control on Watch.
+5.2 WHERE debug is on, THE ZIZI app SHALL show the feed with the person boxes, the face box and the gaze point, and a panel with state, FPS, inference time and rate, delegate, face detector status, score threshold, aim, motion level, luminance, the raw model answer (detection count, top score and category, top raw box in pixels), build id and "update waiting" when a new service worker is waiting. While debug is on, the Watching indicator on other routes SHALL show the inference rate and motion level. THE ZIZI app SHALL log the push subscription JSON to the console in debug mode.
 5.3 WHEN the owner has tapped at least once, THE ZIZI app SHALL play an occasional distant hoot when idle, a low heartbeat when locked on Watch, and a screech on every alarm the watcher raises (confirmed, queued or unconfirmed), never on dismissed.
 5.4 THE ZIZI app SHALL provide a mute toggle that silences all sound.
 5.5 THE ZIZI app SHALL show a status line (asleep, stirring, watching, confirming, seen or queued) that is announced politely to screen readers.
@@ -98,7 +98,7 @@ User story: as a visitor, I want to understand the story, the technology and the
 
 9.1 THE ZIZI app SHALL show a small owl at the top that follows the pointer and pauses when scrolled out of view.
 9.2 THE ZIZI app SHALL present the folklore and the flip, with the Sebele, Mundy, Fritz and Guerbois (2022) source, and the problem in Zimbabwe.
-9.3 THE ZIZI app SHALL explain how it works with the layers simply illustrated, and state privacy and the honest limits: people only, some light needed, the screen must stay on and the phone should stay plugged in, people far from the camera look small so short range works best (the real range is unverified until measured), and the real one time download size.
+9.3 THE ZIZI app SHALL explain how it works with the layers simply illustrated, and state privacy and the honest limits: people only, some light needed, the screen must stay on and the phone should stay plugged in, people far from the camera look small so short range works best (the real range is unverified until measured), and the real one time download size. It SHALL also say that snapshots sent for confirmation are processed by Amazon Rekognition, and that AWS documents that it may use and store AI service content for service improvement unless the account opts out through an AWS Organizations AI services opt-out policy.
 9.4 THE ZIZI app SHALL list the sound credits and link to the repo.
 
 ## 10. The ZIZI mark and icons [Thu]
@@ -149,9 +149,10 @@ User story: as an owner, I want to pair my own phone by QR code, so that alerts 
 User story: as an owner, I want the backend to resist abuse, so that nobody can spam my phone or spend my money.
 
 15.1 WHEN a device is first seen, THE backend SHALL store a SHA-256 hash of its secret, and every later watcher call SHALL present both deviceId and deviceSecret.
-15.2 THE backend SHALL reject payloads over 500 KB and a malformed deviceId, and SHALL limit each device to 60 confirm calls an hour.
-15.3 THE backend SHALL check pairing code expiry in code, and SHALL accept each code once.
+15.2 THE backend SHALL reject payloads over 500 KB and a malformed deviceId, SHALL validate that sightingId is a UUID, capturedAt is within 24 hours of now, the image starts with the JPEG bytes FF D8 FF and the label is at most 40 characters, and SHALL limit each device to 60 confirm calls an hour.
+15.3 THE backend SHALL issue 128 bit random base64url pairing codes carried only in the QR URL, accept each once, check expiry in code, accept a push subscription only from an https endpoint on a known push service host, and delete a subscription when the push service answers 404 or 410.
 15.4 THE backend SHALL limit CORS to the app's origin. THE browser SHALL receive only VITE_API_BASE_URL and VITE_VAPID_PUBLIC_KEY.
+15.5 THE backend SHALL run Rekognition only while that UTC day's confirm count is under 1,000, otherwise return unconfirmed with reason capacity, and SHALL cap new device registrations at 100 a day.
 
 ## 16. Privacy, accessibility, reduced motion and performance [Thu]
 

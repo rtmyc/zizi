@@ -22,7 +22,7 @@ inclusion: always
 ## Pages
 
 1. Landing (/): black blurry darkness. After 2 to 3 seconds the eyes slowly open, the membrane sweeps, and the blur eases like eyes adjusting to the dark. Once awake, the owl's head follows the mouse cursor, or the touch point while a finger is down. A hoot plays after a tap. Text: "Zizi is watching." Buttons: Start watching, What is Zizi?
-2. Watch (/watch): fullscreen night vision feed with the owl following whoever moves. Status line: asleep, stirring, watching, confirming, seen or queued. Controls: mute, debug, stop. The rear camera is the default.
+2. Watch (/watch): a near black screen with the owl following whoever moves. The camera picture is not shown, except in the aim view (a rounded preview right after the camera starts, so the owner can point the camera) and the debug view. Status line: asleep, stirring, watching, confirming, seen or queued. Controls: switch camera, mute, debug, aim, stop. The front camera is the default, so the screen faces the people being watched and they see the owl.
 3. Sightings (/sightings): each sighting with snapshot, time, label, confidence and status (alerted, confirmed, queued, dismissed, unconfirmed). A confirmed sighting with no paired phone says "Confirmed. No phone paired yet." with a link to pairing. On an owner phone, Sightings lists the alerts it received. Settings live here: pair a phone (QR code), the paired phone with unpair (pairing again replaces it), Confirm with AWS, confirmation delay, cooldown, clear data.
 4. What is Zizi (/about): a small owl at the top that follows the pointer and pauses when scrolled out of view, then the folklore and the flip, the problem in Zimbabwe, how it works (the layers, simply illustrated), privacy, honest limits, sound credits, a link to the repo.
 5. Pairing (/pair): reached from the QR code. It explains what will happen, asks for notification permission only after the owner taps Allow, and handles success and every error. Success shows the ZIZI mark with a slow bob. On iPhone, push needs ZIZI added to the home screen on iOS 16.4 or later, so it shows a short list of text steps there.
@@ -51,7 +51,7 @@ Demo mode (?demo=1): louder sounds, a one tap debug overlay, about a 0.8 second 
   - While nothing is detected, the face breathes with a slow, subtle rise and fall. When it stirs or locks on, it holds its breath.
 - One owl controller drives every owl in the app. It follows any target source: the camera tracker on Watch, the pointer on Landing and About.
 - States: sleeping, waking, idle drift, stirring, locked, alarm, lost.
-- Atmosphere: near black. The camera feed is blurred, darkened and tinted night vision green, with animated film grain and a vignette. No bounding boxes by default. A debug toggle shows boxes, state, FPS, inference time, delegate and build id.
+- Atmosphere: near black. The camera picture is never shown while watching, so ZIZI is a watcher and not a mirror. The Watch screen is darkness with animated film grain and a vignette, and eyes that follow you. No bounding boxes by default. A debug toggle shows the feed with boxes, the face box, the gaze point, state, FPS, inference time, delegate, score threshold, the raw model answer and build id.
 - Sound: an occasional distant spotted eagle-owl hoot when idle, a low heartbeat when locked, a barn owl screech on every alarm the watcher raises (confirmed, queued or unconfirmed), never on dismissed. The maintainer sources the recordings, CC0 or CC BY only. Mute toggle. Sound only plays after a tap.
 
 ## The ZIZI mark
@@ -62,6 +62,7 @@ Demo mode (?demo=1): louder sounds, a one tap debug overlay, about a 0.8 second 
 ## Privacy and honesty
 
 - No video ever leaves the device. Only single snapshots of events do.
+- Snapshots sent for confirmation are processed by Amazon Rekognition. AWS documents that its AI services may use and store customer content for service improvement unless the account opts out through an AWS Organizations AI services opt-out policy. Amazon Rekognition is on the supported list.
 - "Confirm with AWS" is a setting, on by default. Off means everything runs locally, nothing is sent, and alarms are clearly labelled unconfirmed.
 - After the first time someone starts watching, ZIZI watches with no network. If the network is down, the watcher still sounds its local alarm, labelled unconfirmed and queued, and the confirm waits in a queue.
 - Honest limits for v1:
@@ -78,7 +79,6 @@ Demo mode (?demo=1): louder sounds, a one tap debug overlay, about a 0.8 second 
 - SMS through SNS, Bedrock phrasing, WhatsApp, watch zones, a night only schedule, battery adaptation, wildlife and predator detection, full Shona and Ndebele text.
 - The snapshot inside the push. Pushes are text only, and the snapshot stays on the watcher.
 - Managing several paired phones. Pairing again replaces the phone.
-- A camera switch button. The rear camera is the default, and the camera manager keeps its facing parameter.
 - Step by step visuals for iPhone pairing. A short text list is used instead.
 
 ## Core and cut order

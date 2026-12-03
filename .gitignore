@@ -7,6 +7,8 @@ dist/
 .DS_Store
 *.log
 *.local.json
+samconfig.toml
+/private/
 
 # Copied from @mediapipe/tasks-vision at build time, see .kiro/steering/tech.md
 web/public/wasm/

@@ -11,7 +11,7 @@ Task numbers are block.task. The "Requirements" line refers to requirement.crite
   - _Requirements: 12.4, 16.2_
 
 - [x] 1.2 Camera manager and raw feed on /watch
-  - One stream, rear camera by default with a facing parameter, error states from the design table, every track released on restart, route change and unmount.
+  - One stream, front camera by default with a switch between front and back, error states from the design table, every track released on restart, route change and unmount.
   - _Requirements: 2.1, 2.2, 2.3_
 
 - [x] 1.3 Motion gate and WASM copy script
@@ -23,6 +23,13 @@ Task numbers are block.task. The "Requirements" line refers to requirement.crite
   - Main thread MediaPipe detector, GPU with CPU fallback, ?delegate=cpu and ?score=, adaptive 2 to 10 a second, 2 second heartbeat.
   - Tracker with held presence, crude eyes that follow the target, debug overlay with build id, delegate and score. Report the real model and WASM download sizes.
   - _Requirements: 3.2, 3.3, 3.4, 3.5, 5.2_
+
+- [x] 1.5 Detection fixes, face refinement, front camera and aim view
+  - CPU delegate by default with ?delegate=gpu, score 0.3, raw model answer in the debug panel, head point target.
+  - Lazy BlazeFace face detector with an eye midpoint blended into the target, face box and gaze point in debug.
+  - Front camera by default with a switch control, mirrored coordinates, no camera picture while watching, the aim view and the debug view.
+  - Short resume notice in seconds, WASM copy skips unchanged files and the dev watcher ignores public/wasm.
+  - _Requirements: 2.1, 3.2, 3.3, 3.4, 3.5, 5.1, 5.2_
 
 Checkpoint: crude eyes follow a person on the Android phone over HTTPS, and at 6x CPU throttling with ?delegate=cpu the rate drops to about 2 to 3 a second without the page locking up.
 
@@ -41,7 +48,7 @@ Night filming follows from 21:00 to 22:00.
   - _Requirements: 4.1, 3.5_
 
 - [ ] 2.3 Watch atmosphere, status line and controls
-  - Blur, darken, green tint, grain tile, vignette, aria-live status line, mute, debug, stop.
+  - Near black background with the grain tile and vignette (the camera picture stays hidden), aria-live status line, mute, debug, aim, switch camera, stop.
   - Wake lock, pause on hidden, ensureLive on return, low light tip, one time download size as a loading state on first load.
   - _Requirements: 2.4, 2.5, 5.1, 5.5, 12.1_
 

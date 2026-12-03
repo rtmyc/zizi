@@ -63,3 +63,7 @@ This covers UI copy, code comments, docs and commit messages.
 16. Comments: none by default. Add a comment only when the code cannot say it: a non obvious reason, a browser or platform quirk, a security constraint, or a workaround (with its issue link). Never restate what the code does. Never mention people, conversations, prompts, reviews, plans or AI tools. No commented-out code. No TODO comments: open work goes in tasks.md. Notes about unverified things go in the step report, never in code.
 
 17. Public repo hygiene: every committed file is public. Write steering, spec and docs in a neutral, professional voice for outside readers. Refer to "the maintainer", never by name. Never mention how the project is planned or reviewed, conversations, schedule slips, or AI tools other than Kiro. The maintainer's name appears only in LICENSE, README.md and CREDITS.md. Example env files list their keys with empty values and no comments. Never log or display secrets, including the device secret, even in debug mode. No console output except behind the debug flag. Before every commit list, run node scripts/check-public.mjs and report its output.
+
+18. Never open, read, print or edit any .env file other than .env.example. Never echo secret values in commands, logs or reports. If a task seems to need a secret value, stop and ask.
+
+19. After every step, append new lessons to private/lessons-learnt.md (gitignored): what surprised us, what changed and what to do differently. Never put secrets in it.

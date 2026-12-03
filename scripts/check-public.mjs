@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
+const imageExtensions = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+const imageFolders = ['web/public/', 'docs/'];
+
 const binaryExtensions = new Set([
   '.png', '.jpg', '.jpeg', '.gif', '.ico', '.webp', '.mp3', '.ogg', '.wav',
   '.wasm', '.tflite', '.woff', '.woff2', '.ttf', '.otf', '.zip', '.pdf',
@@ -15,6 +18,7 @@ const contentRules = [
   { reason: 'private key header', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   { reason: 'AWS secret key name', pattern: new RegExp('aws_secret' + '_access_key', 'i') },
   { reason: 'VAPID private key value', pattern: new RegExp('VAPID_PRIVATE' + '_KEY=\\S') },
+  { reason: 'AWS ARN with an account id', pattern: /arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:\d{12}\b/ },
   { reason: 'em dash', pattern: /\u2014/ },
   { reason: 'en dash', pattern: /\u2013/ },
   { reason: 'emoji', pattern: /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u },
@@ -47,6 +51,11 @@ function forbiddenFileReason(file) {
   if (name === '.env' || (name.startsWith('.env.') && name !== '.env.example')) return 'forbidden env file';
   if (name.endsWith('.local.json')) return 'forbidden local file';
   if (name.endsWith('.pem') || name.endsWith('.key')) return 'forbidden key file';
+  if (name === 'samconfig.toml') return 'forbidden deployment config';
+  if (file.startsWith('private/')) return 'private notes must not be tracked';
+  if (imageExtensions.has(extname(file).toLowerCase()) && !imageFolders.some((folder) => file.startsWith(folder))) {
+    return 'image outside web/public and docs';
+  }
   return null;
 }
 

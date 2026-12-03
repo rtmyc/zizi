@@ -30,6 +30,8 @@ Watching belongs to the app, not to a page. The video element lives in an app le
 
 Background release: browsers freeze hidden pages and Android blocks background camera use, so ZIZI cannot watch while the page is hidden. When the page has been hidden for 10 seconds, the session stops every track so the camera light goes off. A return within 10 seconds keeps the stream and calls ensureLive(). After a release, becoming visible restarts the camera automatically (the permission is already granted) and resumes the vision loop. A polite notice reads "Zizi stopped watching while this page was in the background, from HH:MM to HH:MM." and dismisses itself after 8 seconds. If the restart fails, the matching camera error is shown with Retry. The duration is taken from timestamps on return, so it applies even when the browser froze the page timers.
 
+Watch view: ZIZI is a watcher, not a mirror, so the camera picture is never shown while watching. The video element stays in the app level layer and is hidden by opacity, never removed. Three views on /watch. Dark (default): near black, grain and vignette, the video at opacity 0. Aim: right after the camera starts or switches, the video fades in inside a rounded frame with the prompt "Point me at what you want watched, then tap Done."; Done fades it to darkness and a control reopens it. Debug: the feed fills the screen with the person boxes, the face box and the gaze point. The default camera is the front camera so the screen faces the people being watched. Coordinates are mirrored for the front camera, and a switch control flips between front and back.
+
 ## 2. Module interfaces
 
 ```ts
@@ -42,7 +44,7 @@ type CameraStatus =
   | { kind: 'error'; code: CameraErrorCode };
 
 interface CameraManager {
-  start(video: HTMLVideoElement, facing?: 'environment' | 'user'): Promise<void>; // retries once with default constraints
+  start(video: HTMLVideoElement, facing?: 'environment' | 'user'): Promise<void>; // default 'user'; a different facing restarts the stream; retries once with default constraints
   ensureLive(): Promise<void>; // after visibilitychange
   stop(): void; // stops every track
   onStatus(listener: (status: CameraStatus) => void): () => void;
@@ -57,14 +59,18 @@ interface PersonDetector {
   load(preferred: 'GPU' | 'CPU'): Promise<{ delegate: 'GPU' | 'CPU' }>;
   detect(video: HTMLVideoElement, nowMs: number): Detection[]; // nowMs must strictly increase (unverified MediaPipe VIDEO mode rule)
   close(): void;
+  readonly raw: RawDetection | null; // the model answer before our mapping, for the debug panel
 }
-interface TargetState { x: number; y: number; size: number; confidence: number; present: boolean; lastSeenAt: number | null }
+interface RawDetection { count: number; topScore: number | null; topCategory: string | null; topBox: Box | null } // topBox in pixels
+interface FaceObservation { box: Box; eyes: { x: number; y: number } } // eyes: midpoint of keypoints 0 and 1
+interface FaceDetectorModule { load(delegate: 'GPU' | 'CPU'): Promise<void>; detect(video: HTMLVideoElement, nowMs: number): FaceObservation[]; close(): void }
+interface TargetState { x: number; y: number; size: number; confidence: number; present: boolean; lastSeenAt: number | null; aim: 'eyes' | 'head' }
 // The tracker owns presence. present stays true until no detection has arrived for holdMs
 // = min(1200, max(400, 2 * measured interval between the last two inferences)). While held, x and y stay at the last position.
-interface Tracker { update(detections: Detection[], nowMs: number): TargetState; reset(): void; readonly sampleIntervalMs: number }
+interface Tracker { update(detections: Detection[], nowMs: number, faces?: FaceObservation[]): TargetState; reset(): void; readonly sampleIntervalMs: number }
 
 // components/owl (stage space: the viewport, normalised 0 to 1)
-interface GazeTarget { x: number; y: number; present: boolean; at: number; kind: 'person' | 'motion' | 'pointer'; light?: number }
+interface GazeTarget { x: number; y: number; present: boolean; at: number; kind: 'person' | 'motion' | 'pointer'; aim?: 'eyes' | 'head'; light?: number }
 interface TargetSource { subscribe(listener: (target: GazeTarget) => void): () => void }
 type OwlState = 'sleeping' | 'waking' | 'idleDrift' | 'stirring' | 'locked' | 'alarm' | 'lost';
 interface OwlProps { source: TargetSource; state: OwlState; size: 'full' | 'small'; reducedMotion: boolean }
@@ -134,8 +140,9 @@ Notes on the brain interface:
 - `settings`: confirmWithAws, confirmDelayMs, cooldownMs.
 - `sound`: muted, unlocked.
 - `camera`: CameraStatus.
+- `aimOpen`: whether the aim view is open. It opens when the owner starts or switches the camera, and closes on Done.
 - `resumeNotice`: ResumeNotice or null, set after an automatic restart.
-- `debug`: enabled, fps, inferenceMs, inferenceRate, boxes, delegate, detector, scoreThreshold, buildId, updateWaiting.
+- `debug`: enabled, fps, inferenceMs, inferenceRate, boxes, faces, raw, delegate, detector, face, scoreThreshold, buildId, updateWaiting.
 
 The store also owns the session and the app level video element. attachVideo registers the element, and startWatching and stopWatching act on it. The element is held outside the state so it never triggers renders.
 
@@ -225,11 +232,22 @@ Database "zizi", version 1.
 
 Device headers: X-Zizi-Device-Id and X-Zizi-Device-Secret. The first authenticated call registers the device.
 
-- POST /v1/confirm (device headers). Body { sightingId, capturedAt, imageBase64 }. Returns { sightingId, verdict: 'confirmed' | 'dismissed', confidence, notified }. Idempotent on sightingId.
+- POST /v1/confirm (device headers). Body { sightingId, capturedAt, imageBase64 }. Returns { sightingId, verdict: 'confirmed' | 'dismissed' | 'unconfirmed', confidence, notified, reason?: 'capacity' }. Idempotent on sightingId.
 - POST /v1/pairing-codes (device headers). Returns { code, expiresAt }.
 - POST /v1/pairings. Body { code, subscription, label }. Returns { phoneId }. Pairing again replaces the existing phone. No device headers: the single use code is the credential.
 - GET /v1/phones (device headers). Returns the paired phones.
 - DELETE /v1/phones/{phoneId} (device headers).
+
+Limits and validation:
+
+- API stage throttling 5 requests a second with a burst of 10. Lambda timeout 10 seconds. No reserved concurrency (new accounts may not allow it, unverified).
+- Global cost cap: a DynamoDB counter per UTC day. Rekognition runs only while the day's count is under 1,000. Over the cap, /v1/confirm returns verdict unconfirmed with reason capacity, and the watcher labels the sighting unconfirmed and still sounds its local alarm. New device registrations are capped at 100 a day. The API URL is public in the bundle and device ids are self issued, so per device limits alone do not bound cost.
+- Pairing codes: 128 bit random, base64url, carried only in the QR URL, single use, expiry checked in code.
+- Push endpoints: https only, and the host must be fcm.googleapis.com, updates.push.services.mozilla.com, web.push.apple.com or end in .notify.windows.com. A subscription is deleted when the push service answers 404 or 410.
+- Validation: sightingId is a UUID, capturedAt is within 24 hours of now, the image starts with FF D8 FF and is at most 500 KB, the label is at most 40 characters.
+- Logging: only sightingId, verdict, confidence and timings. Never images, secrets, pairing codes or subscription endpoints. Log retention 7 days.
+- IAM, exactly: rekognition:DetectLabels on "*"; dynamodb:GetItem, PutItem, UpdateItem, DeleteItem and Query on the one table, no Scan; ssm:GetParameter on the one parameter.
+- The CSP connect-src is narrowed from the execute-api wildcard to the exact API host once it exists.
 
 Push payload (text only, under about 4 KB): { sightingId, capturedAt, text, confidence }. A received card says the snapshot stays on the watcher.
 
@@ -242,6 +260,8 @@ DynamoDB items:
 | PAIR#code | META | deviceId, expiresAt, ttl |
 | DEVICE#id | SIGHTING#sightingId | verdict, notifiedAt, ttl |
 | DEVICE#id | RATE#yyyymmddhh | count, ttl |
+| GLOBAL#yyyymmdd | CONFIRMS | count, ttl |
+| GLOBAL#yyyymmdd | DEVICES | count, ttl |
 
 ## 10. Camera errors
 
@@ -272,6 +292,10 @@ DynamoDB items:
 | Zustand with transient subscriptions | The UI renders from the store, and per frame values never touch React state. |
 | vite-plugin-pwa injectManifest | Vite hashes asset names, so a hand-written precache list would go stale. Support for the current Vite major is unverified. |
 | Spotted eagle-owl, not Verreaux's eagle-owl | Yellow eyes make dilation and the lock-on visible on black. Its soft hoot is also the one tied to the omen. |
+| CPU delegate by default | On the test laptop the GPU delegate returned no detections and was slower than CPU. GPU behaviour per device is unverified, so ?delegate=gpu is opt in. |
+| Aim at the head, then the eyes | A close person's box fills the frame, so its centre is the chin. The head point is the box top plus 12 percent of its height, and the eye midpoint from a face detector refines it. |
+| Front camera by default, no picture shown | The screen must face the people being watched so they see the owl. A live camera view reads as a mirror, while darkness with eyes that follow you is unsettling. |
+| Global daily cap on Rekognition | The API URL is public and device ids are self issued, so per device limits alone do not bound cost. |
 | Cloudflare Pages through Git | The maintainer connects it in the dashboard. No deploy commands from the agent. |
 | Secret and rate limits, not CORS | CORS does not stop scripts. |
 | Idempotent confirm on sightingId | A queue retry never sends a second alert. |

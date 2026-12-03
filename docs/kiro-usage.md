@@ -30,3 +30,9 @@ This log records every build step: when it happened, which Kiro features were us
 - Date and time: Thursday 3 December 2026, 16:04.
 - Kiro features used: spec tasks 1.3 and 1.4 (requirements 2.2, 2.4, 3.1 to 3.5 and 5.2, design sections 1 to 3), steering (house rules 15 to 17, tech and structure updated).
 - What changed: moved the video element into an app level layer so the camera and vision keep running across routes, with a Watching indicator and Stop on other pages. Added a background release after 10 seconds hidden, an automatic restart with a polite notice, and the matching documentation. Added the motion gate, person detector, tracker and vision loop, a stage mapping and tracker source, crude eyes and a debug overlay on Watch, the WASM copy script, the EfficientDet-Lite0 model and CREDITS.md.
+
+## Step 3b: detection fixes, front camera, face targeting and security documentation
+
+- Date and time: Thursday 3 December 2026, 17:25.
+- Kiro features used: spec (new task 1.5, requirements 2.1, 3.2 to 3.5, 5.1, 5.2, 9.3 and 15.2 to 15.5, design sections 1 to 3 and 9), steering (house rules 18 and 19, tech, product and structure updated).
+- What changed: the CPU delegate is now the default with ?delegate=gpu opt in, the score threshold is 0.3, and the debug panel shows the raw model answer. The tracker aims at the head, and a lazily loaded face detector refines it to the eye midpoint. The front camera is the default with a switch control, and the camera picture is hidden while watching except in the aim view and the debug view. The resume notice reads in seconds for short gaps, the WASM copy skips unchanged files and the dev watcher ignores them. Documented the global cost cap, validation, IAM and privacy notes, and extended the public check for ARNs, deployment config and stray images.

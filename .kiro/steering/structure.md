@@ -23,7 +23,7 @@ web/                   the PWA (also .node-version, .env.example, index.html, vi
     components/watch/  WatchLayer.tsx (app level video), WatchingIndicator.tsx, ResumeNoticeRegion.tsx, CrudeEyes.tsx, DebugOverlay.tsx
     core/              framework free modules, no React imports
       camera/          cameraManager.ts, cameraTypes.ts
-      vision/          motionGate.ts, personDetector.ts, tracker.ts, visionLoop.ts, visionTypes.ts
+      vision/          motionGate.ts, personDetector.ts, faceDetector.ts, mediapipe.ts, tracker.ts, visionLoop.ts, visionTypes.ts
       brain/           brain.ts (pure), brainTypes.ts, brain.test.ts
       session/         watchSession.ts (wires the modules together, owns the background release)
       sound/           soundEngine.ts
@@ -39,6 +39,7 @@ backend/               package.json, .env.example (placeholders; .env is gitigno
   scripts/             send-test-push.mjs (Block 3), subscription.local.json (gitignored)
   template.yaml, src/handlers/, src/lib/   SAM app (Friday)
 scripts/               check-public.mjs (repo hygiene check), terms.local.json (gitignored)
+private/               gitignored working notes, never committed
 docs/kiro-usage.md
 README.md, CREDITS.md, LICENSE, .gitattributes, .gitignore
 ```
