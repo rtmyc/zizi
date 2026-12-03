@@ -4,6 +4,7 @@ import sn from '@/i18n/sn.json';
 
 export type TranslationKey = keyof typeof en;
 export type Locale = 'en' | 'sn' | 'nd';
+export type TranslationParams = Readonly<Record<string, string | number>>;
 
 type Catalogue = Readonly<Record<TranslationKey, string>>;
 
@@ -11,7 +12,9 @@ const catalogues: Readonly<Record<Locale, Catalogue>> = { en, sn, nd };
 
 const placeholder = 'TODO';
 
-export function t(key: TranslationKey, locale: Locale = 'en'): string {
+export function t(key: TranslationKey, params?: TranslationParams, locale: Locale = 'en'): string {
   const value = catalogues[locale][key];
-  return value && value !== placeholder ? value : en[key];
+  const text = value && value !== placeholder ? value : en[key];
+  if (!params) return text;
+  return text.replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match));
 }

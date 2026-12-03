@@ -30,3 +30,15 @@ export interface TargetState {
   present: boolean;
   lastSeenAt: number | null;
 }
+
+export type Delegate = 'GPU' | 'CPU';
+
+export type DetectorStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+export interface VisionStats {
+  detector: DetectorStatus;
+  delegate: Delegate | null;
+  inferenceMs: number;
+  inferenceRate: number;
+  boxes: Detection[];
+}

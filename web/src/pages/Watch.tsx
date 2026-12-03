@@ -1,7 +1,8 @@
-import { Play, RotateCcw, Square } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { Bug, Play, RotateCcw, Square } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/Button';
+import { CrudeEyes } from '@/components/watch/CrudeEyes';
+import { DebugOverlay } from '@/components/watch/DebugOverlay';
 import type { CameraErrorCode } from '@/core/camera/cameraTypes';
 import { t, type TranslationKey } from '@/i18n/t';
 import { useZiziStore } from '@/store/zizi';
@@ -17,33 +18,21 @@ const errorMessages: Record<CameraErrorCode, TranslationKey> = {
 
 export function Watch() {
   const camera = useZiziStore((state) => state.camera);
+  const debugEnabled = useZiziStore((state) => state.debug.enabled);
+  const setDebug = useZiziStore((state) => state.setDebug);
   const startWatching = useZiziStore((state) => state.startWatching);
   const stopWatching = useZiziStore((state) => state.stopWatching);
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    return () => {
-      stopWatching();
-    };
-  }, [stopWatching]);
 
   function start(): void {
-    const video = videoRef.current;
-    if (video) void startWatching(video);
+    void startWatching();
   }
 
   const running = camera.kind === 'starting' || camera.kind === 'live';
 
   return (
     <main className="relative min-h-dvh overflow-hidden">
-      <video
-        ref={videoRef}
-        className="absolute inset-0 size-full object-cover"
-        playsInline
-        muted
-        autoPlay
-        aria-label={t('watch.videoLabel')}
-      />
+      {camera.kind === 'live' && <CrudeEyes />}
+      <DebugOverlay />
       <div className="relative flex min-h-dvh flex-col items-center justify-end gap-4 p-6 text-center">
         <h1 className={camera.kind === 'live' ? 'sr-only' : 'text-3xl'}>{t('watch.title')}</h1>
 
@@ -58,7 +47,11 @@ export function Watch() {
 
         {camera.kind === 'starting' && <p role="status">{t('watch.starting')}</p>}
 
-        {camera.kind === 'live' && <p className="sr-only" role="status">{t('watch.live')}</p>}
+        {camera.kind === 'live' && (
+          <p className="sr-only" role="status">
+            {t('watch.live')}
+          </p>
+        )}
 
         {camera.kind === 'error' && (
           <>
@@ -74,9 +67,14 @@ export function Watch() {
         )}
 
         {running && (
-          <Button icon={Square} onClick={stopWatching}>
-            {t('watch.stop')}
-          </Button>
+          <div className="flex gap-3">
+            <Button icon={Square} onClick={stopWatching}>
+              {t('watch.stop')}
+            </Button>
+            <Button icon={Bug} pressed={debugEnabled} onClick={() => setDebug({ enabled: !debugEnabled })}>
+              {t('watch.debug')}
+            </Button>
+          </div>
         )}
 
         {!running && <Link to="/">{t('common.home')}</Link>}
