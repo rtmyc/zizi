@@ -1,0 +1,164 @@
+# ZIZI requirements
+
+ZIZI turns an old phone or laptop into a night watcher. Owl eyes on screen follow a person in view, and a confirmed sighting alerts the owner's own phone.
+It must be low data, offline tolerant and light. Reliability comes before features.
+Tags: [Thu] is built on Thursday, [Fri] on Friday. "The ZIZI app" means the web app running on the watcher.
+
+## Glossary
+
+- **Watcher**: the old phone or laptop that runs ZIZI and watches.
+- **Owner phone**: the phone that receives the alert, paired with the watcher.
+- **Sighting**: one captured event, with a snapshot, time, label, confidence and status.
+- **Snapshot**: a single still image taken from the camera for a sighting. No video is ever kept or sent.
+- **Verdict**: the outcome of confirming a sighting: confirmed, dismissed, unconfirmed or queued.
+- **Cooldown**: the quiet period after a sighting during which no new capture or alarm happens.
+- **Target source**: anything that gives the owl a point to look at: the camera tracker, or the pointer.
+
+## 1. Landing sequence and pointer following [Thu]
+
+User story: as a visitor, I want the owl to wake and watch me, so that I feel the product before I read about it.
+
+1.1 WHEN the Landing page loads, THE ZIZI app SHALL show black blurry darkness, and after 2 to 3 seconds the eyes SHALL open slowly, the membrane SHALL sweep, and the blur SHALL ease.
+1.2 WHILE the owl is awake, THE ZIZI app SHALL turn the owl's head towards the mouse cursor, or the touch point while a finger is down.
+1.3 WHEN the finger lifts, THE ZIZI app SHALL treat the target as gone and the owl SHALL enter its lost behaviour.
+1.4 WHEN the visitor first taps, THE ZIZI app SHALL play a hoot, and SHALL play no sound before that tap.
+1.5 THE ZIZI app SHALL show the text "Zizi is watching." with the buttons Start watching and What is Zizi?
+
+## 2. Camera lifecycle [Thu]
+
+User story: as an owner, I want the camera to start reliably and release cleanly, so that the watcher works and does not drain the phone.
+
+2.1 WHEN the owner starts watching, THE ZIZI app SHALL open one camera stream, preferring the back camera, and keep that single stream for the whole session.
+2.2 WHEN the camera restarts, the route changes or the page unmounts, THE ZIZI app SHALL stop every track of the stream.
+2.3 IF the camera fails to start, THEN THE ZIZI app SHALL show the matching message and action from the camera error table in design.md.
+2.4 WHEN the page becomes hidden, THE ZIZI app SHALL pause the watcher. WHEN it becomes visible, THE ZIZI app SHALL check that the track is live and restart it if not. WHILE watching, THE ZIZI app SHALL hold a Screen Wake Lock and re-acquire it after a visibility change.
+2.5 WHILE the mean luminance of the feed is low, THE ZIZI app SHALL show a low light tip.
+
+## 3. Motion gate, person detection and tracking [Thu]
+
+User story: as an owner, I want ZIZI to notice people cheaply and accurately, so that the phone stays cool and the owl follows the right thing.
+
+3.1 THE ZIZI app SHALL difference a 64 by 48 greyscale copy of each sampled frame against the previous one, compare the result with an adaptive threshold above a running noise floor, and report moving, the motion centroid and the mean luminance.
+3.2 WHILE the brain asks for the model, THE ZIZI app SHALL run person detection on the main thread (people only, up to 3 results, score about 0.4). WHILE asleep, it SHALL run one heartbeat inference every 2 seconds.
+3.3 THE ZIZI app SHALL adapt the inference rate between 2 and 10 a second, keeping inference under about 35 percent of main thread time.
+3.4 WHERE the GPU delegate is unavailable or fails, THE ZIZI app SHALL fall back to the CPU delegate. WHERE the URL has ?delegate=cpu, THE ZIZI app SHALL use the CPU delegate. WHERE the URL has ?score=0.3 (or another value from 0.05 to 0.95), THE ZIZI app SHALL use it as the detection score threshold.
+3.5 THE tracker SHALL smooth its output with a time constant, so that it behaves the same at 2 or 10 updates a second, and SHALL be the only owner of presence: present SHALL stay true until no detection has arrived for holdMs, the larger of 400 ms and twice the measured interval between the last two inferences, capped at 1200 ms. It SHALL report present, position, size and when the target was last seen.
+
+## 4. Owl behaviour [Thu]
+
+User story: as a viewer, I want the owl to move like a real owl, so that it feels alive and watchful.
+
+4.1 THE ZIZI app SHALL drive every owl with one controller that follows any target source, and SHALL support the states sleeping, waking, idle drift, stirring, locked, alarm and lost.
+4.2 THE ZIZI app SHALL keep the pupils fixed inside the eyes and move the whole face instead, with roll from the horizontal offset and speed, and yaw faked by parallax.
+4.3 WHEN the owl acquires a target from idle drift or stirring, THE ZIZI app SHALL sway it side to side for about 0.8 seconds, then follow. WHEN it re-acquires a target during the lost hold, THE ZIZI app SHALL follow at once with no sway. WHEN the target leaves, THE ZIZI app SHALL hold on the last seen position for 3 seconds, then drift.
+4.4 WHILE nothing is detected, THE ZIZI app SHALL breathe the face slowly, hold long frozen stillness, and sweep the membrane every 6 to 14 seconds. WHILE stirring or locked, THE ZIZI app SHALL hold its breath. THE pupils SHALL dilate in the dark and further on lock.
+4.5 WHILE an owl is off screen, THE ZIZI app SHALL stop that owl's animation loop.
+
+## 5. Atmosphere, sound and mute [Thu]
+
+User story: as a viewer, I want a dark, tense look and sound, so that the experience is scary and beautiful without being horror for its own sake.
+
+5.1 THE ZIZI app SHALL show the Watch feed blurred, darkened and tinted night vision green, with animated film grain and a vignette, and no bounding boxes by default.
+5.2 WHERE debug is on, THE ZIZI app SHALL show boxes, state, FPS, inference time, delegate, score threshold, build id and "update waiting" when a new service worker is waiting, and SHALL log the push subscription JSON to the console.
+5.3 WHEN the owner has tapped at least once, THE ZIZI app SHALL play an occasional distant hoot when idle, a low heartbeat when locked on Watch, and a screech on every alarm the watcher raises (confirmed, queued or unconfirmed), never on dismissed.
+5.4 THE ZIZI app SHALL provide a mute toggle that silences all sound.
+5.5 THE ZIZI app SHALL show a status line (asleep, stirring, watching, confirming, seen or queued) that is announced politely to screen readers.
+
+## 6. Event brain and cooldown [Thu]
+
+User story: as an owner, I want exactly one alarm per person passing, so that I trust each alert.
+
+6.1 WHEN the tracker's held presence has lasted for the confirmation delay, THE ZIZI app SHALL request exactly one capture. The brain SHALL have no grace of its own.
+6.2 THE ZIZI app SHALL treat the target as lost when held presence has been false for the larger of the lost time and 3 times the sample interval, capped at 3000 ms. THE session SHALL tick the brain at least every 250 ms whether or not the model is running.
+6.3 WHEN a verdict arrives for the pending sighting, THE ZIZI app SHALL raise the matching alarm, or enter a shorter cooldown if it is dismissed. IF the browser is offline (navigator.onLine is false), THEN THE session SHALL send the verdict queued at once. IF Confirm with AWS is off, THEN it SHALL send unconfirmed at once. IF no verdict arrives within 5 seconds of the capture, THEN THE ZIZI app SHALL raise a queued alarm.
+6.4 WHILE in cooldown, THE ZIZI app SHALL not capture or raise any alarm. WHEN the cooldown ends, THE ZIZI app SHALL restart the dwell at zero. A dismissed verdict SHALL start its shorter cooldown from the verdict.
+6.5 THE ZIZI app SHALL ignore verdicts for any sighting other than the pending one in the brain, while still updating the stored sighting.
+
+## 7. Snapshot and local sightings [Thu]
+
+User story: as an owner, I want each event saved on the device, so that I can review what happened.
+
+7.1 WHEN the brain requests a capture, THE ZIZI app SHALL take one snapshot about 640 px wide as a JPEG at quality 0.7 and save a sighting with its sightingId, time, label, confidence and status in IndexedDB.
+7.2 IF the capture fails, THEN THE ZIZI app SHALL tell the brain, which SHALL restart the dwell.
+7.3 WHEN a verdict arrives, including a late one, THE ZIZI app SHALL update the status of the stored sighting.
+7.4 THE ZIZI app SHALL never record or store video.
+
+## 8. Sightings page and settings [Thu]
+
+User story: as an owner, I want to review sightings and tune ZIZI in one place, so that I can trust and adjust it.
+
+8.1 THE ZIZI app SHALL list sightings newest first, each with snapshot, time, label, confidence and status (alerted, confirmed, queued, dismissed or unconfirmed): local sightings on a watcher, and received alerts on an owner phone. A confirmed sighting with no phone notified SHALL read "Confirmed. No phone paired yet." with a link to pairing. A received alert SHALL say the snapshot stays on the watcher. WHERE the URL has ?focus=sightingId, THE ZIZI app SHALL scroll to and highlight that sighting.
+8.2 THE ZIZI app SHALL provide the settings Confirm with AWS (on by default), confirmation delay and cooldown.
+8.3 THE ZIZI app SHALL show a QR code to pair a phone, and the paired phone with an unpair action. Pairing again SHALL replace the phone.
+8.4 WHEN the owner chooses clear data, THE ZIZI app SHALL ask for confirmation, then delete the stored sightings and queue.
+
+## 9. About page [Thu]
+
+User story: as a visitor, I want to understand the story, the technology and the limits, so that I can trust ZIZI.
+
+9.1 THE ZIZI app SHALL show a small owl at the top that follows the pointer and pauses when scrolled out of view.
+9.2 THE ZIZI app SHALL present the folklore and the flip, with the Sebele, Mundy, Fritz and Guerbois (2022) source, and the problem in Zimbabwe.
+9.3 THE ZIZI app SHALL explain how it works with the layers simply illustrated, and state privacy and the honest limits: people only, some light needed, the screen must stay on and the phone should stay plugged in, people far from the camera look small so short range works best (the real range is unverified until measured), and the real one time download size.
+9.4 THE ZIZI app SHALL list the sound credits and link to the repo.
+
+## 10. The ZIZI mark and icons [Thu]
+
+User story: as a visitor, I want a recognisable owl mark, so that ZIZI looks like one product everywhere.
+
+10.1 THE ZIZI app SHALL draw the mark from one SVG source: a front-on spotted eagle-owl head with a two-lobed pale grey facial disc, two round yellow eyes with black pupils, a small dark hooked beak and two outward ear tufts, legible at 16 px and clearly an owl.
+10.2 THE ZIZI app SHALL use the mark as the logo, the SVG favicon and the generated icons (192 and 512 PNG, a maskable 512, a 180 apple-touch-icon).
+10.3 THE mark SHALL be static everywhere except the pairing success screen, where it bobs slowly.
+
+## 11. Demo mode [Thu]
+
+User story: as a presenter, I want a fast flow, so that the full story fits in under 60 seconds.
+
+11.1 WHERE the URL has ?demo=1, THE ZIZI app SHALL use louder sounds, a one tap debug overlay, a confirmation delay of about 0.8 seconds, a cooldown of 15 seconds and a dismiss cooldown of 8 seconds.
+11.2 WHERE demo mode is off, THE ZIZI app SHALL use the normal defaults (1.5 seconds, 60 seconds, 20 seconds).
+
+## 12. Offline use after the first watch [Thu]
+
+User story: as an owner with weak data, I want ZIZI to watch with no network, so that power and network cuts do not stop it.
+
+12.1 THE ZIZI app SHALL precache only the app shell, icons, fonts and sounds. WHEN Watch first loads the model and the MediaPipe WASM files, THE ZIZI app SHALL cache them at runtime, CacheFirst, in their own cache, and SHALL show their one time download size. WHEN the owner taps Start watching, it SHALL call navigator.storage.persist().
+12.2 WHEN any route is reloaded offline, THE ZIZI app SHALL serve index.html. After one start of watching, a reload offline followed by Start watching SHALL work.
+12.3 WHEN a new service worker is waiting, THE ZIZI app SHALL apply it only on navigation to a page other than Watch, never while watching.
+12.4 THE ZIZI app SHALL serve its own fonts and scripts, with no CDN requests.
+
+## 13. Confirm with AWS, local only mode, queue and idempotency [Fri]
+
+User story: as an owner, I want alerts confirmed by AWS when possible and still sounded locally when not, so that I get fewer false alarms and never miss an event.
+
+13.1 WHERE Confirm with AWS is on, WHEN a snapshot is captured, THE ZIZI app SHALL send it with its sightingId to the backend and apply the returned verdict.
+13.2 WHERE Confirm with AWS is off, THE ZIZI app SHALL send nothing and sound a local alarm labelled unconfirmed.
+13.3 IF the network is down, THEN THE ZIZI app SHALL sound the local alarm labelled unconfirmed and queued, keep the confirm in a queue, and retry on the online event, on app start and on one backoff timer.
+13.4 THE backend SHALL be idempotent on sightingId, so that a retry never sends a second alert.
+
+## 14. Pairing and push [Fri]
+
+User story: as an owner, I want to pair my own phone by QR code, so that alerts reach me wherever I am.
+
+14.1 WHEN the owner opens the pairing QR code, THE ZIZI app SHALL create a single use code that expires after 10 minutes.
+14.2 THE /pair page SHALL explain what will happen, ask for notification permission only after the owner taps Allow, and handle success and every error, showing the ZIZI mark with a slow bob on success.
+14.3 WHERE the owner phone is an iPhone that has not added ZIZI to the home screen, THE /pair page SHALL show a short list of text steps (iOS 16.4 or later).
+14.4 WHEN a sighting is confirmed, THE backend SHALL send a text only Web Push under about 4 KB to the paired phone. WHEN the service worker receives it, it SHALL save the alert in the phone's sightings store with source "received". WHEN the notification is tapped, THE service worker SHALL focus an open ZIZI window, or open /sightings?focus=sightingId.
+14.5 WHEN the owner unpairs a phone, THE backend SHALL delete its subscription.
+
+## 15. Security limits [Fri]
+
+User story: as an owner, I want the backend to resist abuse, so that nobody can spam my phone or spend my money.
+
+15.1 WHEN a device is first seen, THE backend SHALL store a SHA-256 hash of its secret, and every later watcher call SHALL present both deviceId and deviceSecret.
+15.2 THE backend SHALL reject payloads over 500 KB and a malformed deviceId, and SHALL limit each device to 60 confirm calls an hour.
+15.3 THE backend SHALL check pairing code expiry in code, and SHALL accept each code once.
+15.4 THE backend SHALL limit CORS to the app's origin. THE browser SHALL receive only VITE_API_BASE_URL and VITE_VAPID_PUBLIC_KEY.
+
+## 16. Privacy, accessibility, reduced motion and performance [Thu]
+
+User story: as any user, I want ZIZI to respect my data, my settings and my phone, so that I can use it comfortably.
+
+16.1 THE ZIZI app SHALL never send video off the device, and SHALL send a single snapshot only when Confirm with AWS is on.
+16.2 THE ZIZI app SHALL use semantic, keyboard operable HTML, typed props, and visible focus.
+16.3 WHERE prefers-reduced-motion is set, on Watch THE ZIZI app SHALL keep tracking with gentler springs and no sway, grain animation or breathing.
+16.4 WHERE prefers-reduced-motion is set, on Landing and About THE ZIZI app SHALL turn off pointer following, breathing and the bob and face the owl forward. The membrane SHALL fade instead of sweeping, and the landing sequence SHALL be shortened.
+16.5 THE owl SHALL run at 60 fps on desktop Chrome and on the Nothing Phone 4a, and SHALL stay smooth at 6x CPU throttling with ?delegate=cpu, where inference may drop to 2 to 3 a second.

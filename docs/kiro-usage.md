@@ -1,0 +1,21 @@
+# How ZIZI was built with Kiro
+
+This log records every build step: when it happened, which Kiro features were used (spec task, steering, hook, MCP) and what changed.
+
+## Step 0: steering files and a lean spec
+
+- Date and time: Thursday 3 December 2026, 11:37 to 11:51.
+- Kiro features used: steering (four files, all with inclusion: always), spec (requirements, design and tasks). No hooks and no MCP yet.
+- What changed: wrote .kiro/steering/house-rules.md, product.md, tech.md and structure.md, and .kiro/specs/zizi/requirements.md, design.md and tasks.md. Added .gitignore and this log. Documentation only.
+
+## Step 0b: steering and spec revisions
+
+- Date and time: Thursday 3 December 2026, 12:33.
+- Kiro features used: steering (all four files updated), spec (requirements, design and tasks updated to match). No hooks and no MCP yet.
+- What changed: the tracker now owns presence and the brain has no grace of its own. The owl head uses a hand written spring. The precache covers the shell only, with the model and WASM cached at runtime. Service worker updates use a prompt. Added received alerts, the confirmed status, the ?score= override, the Windows script rule and the test push script plan.
+
+## Step 1: repository hygiene and the web scaffold
+
+- Date and time: Thursday 3 December 2026, 13:00.
+- Kiro features used: steering (house rules 15 to 17, structure and tech updated), spec (tasks re-timed and cuts applied to requirements, design and tasks).
+- What changed: added scripts/check-public.mjs, a repo hygiene check that is a per step check from now on. Moved the S3 snapshot, multiple paired phones, the camera switch button and the iPhone step visuals to the roadmap. Scaffolded web with Vite 8, React 19, strict TypeScript 7, Tailwind 4, React Router, Zustand, oxlint and five placeholder routes. Added typed config modules, English strings with Shona and Ndebele placeholders, the store skeleton and a report only CSP in web/public/_headers.
