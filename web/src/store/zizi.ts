@@ -4,6 +4,7 @@ import { urlFlags } from '@/config/demo';
 import { defaultScoreThreshold, defaultSettings, demoSettings, type UserSettings } from '@/config/settings';
 import type { BrainState } from '@/core/brain/brainTypes';
 import type { CameraStatus } from '@/core/camera/cameraTypes';
+import { createWatchSession, type WatchSession } from '@/core/session/watchSession';
 import type { Detection, MotionReading, TargetState } from '@/core/vision/visionTypes';
 
 export type StatusLine = 'asleep' | 'stirring' | 'watching' | 'confirming' | 'seen' | 'queued';
@@ -42,9 +43,13 @@ export interface ZiziState {
   setSound: (sound: Partial<SoundState>) => void;
   setCamera: (camera: CameraStatus) => void;
   setDebug: (debug: Partial<DebugState>) => void;
+  startWatching: (video: HTMLVideoElement) => Promise<void>;
+  stopWatching: () => void;
 }
 
-export const useZiziStore = create<ZiziState>()((set) => ({
+let session: WatchSession | null = null;
+
+export const useZiziStore = create<ZiziState>()((set, get) => ({
   target: { x: 0.5, y: 0.5, size: 0, confidence: 0, present: false, lastSeenAt: null },
   motion: { moving: false, level: 0, centroid: null, luminance: 0 },
   brainState: 'ASLEEP',
@@ -71,4 +76,11 @@ export const useZiziStore = create<ZiziState>()((set) => ({
   setSound: (sound) => set((state) => ({ sound: { ...state.sound, ...sound } })),
   setCamera: (camera) => set({ camera }),
   setDebug: (debug) => set((state) => ({ debug: { ...state.debug, ...debug } })),
+  startWatching: (video) => {
+    session ??= createWatchSession({ setCamera: (camera) => get().setCamera(camera) });
+    return session.start(video);
+  },
+  stopWatching: () => {
+    session?.stop();
+  },
 }));

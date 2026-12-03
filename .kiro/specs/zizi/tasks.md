@@ -10,7 +10,7 @@ Task numbers are block.task. The "Requirements" line refers to requirement.crite
   - Phone dev loop: Chrome remote debugging port forwarding (chrome://inspect, port 5173 to localhost:5173), so the phone opens http://localhost:5173 as a secure context. Block checkpoints use the Cloudflare Pages deploy, and the agent gives the maintainer the exact steps to connect Pages (the maintainer runs them).
   - _Requirements: 12.4, 16.2_
 
-- [ ] 1.2 Camera manager and raw feed on /watch
+- [x] 1.2 Camera manager and raw feed on /watch
   - One stream, rear camera by default with a facing parameter, error states from the design table, every track released on restart, route change and unmount.
   - _Requirements: 2.1, 2.2, 2.3_
 

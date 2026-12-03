@@ -19,3 +19,9 @@ This log records every build step: when it happened, which Kiro features were us
 - Date and time: Thursday 3 December 2026, 13:00.
 - Kiro features used: steering (house rules 15 to 17, structure and tech updated), spec (tasks re-timed and cuts applied to requirements, design and tasks).
 - What changed: added scripts/check-public.mjs, a repo hygiene check that is a per step check from now on. Moved the S3 snapshot, multiple paired phones, the camera switch button and the iPhone step visuals to the roadmap. Scaffolded web with Vite 8, React 19, strict TypeScript 7, Tailwind 4, React Router, Zustand, oxlint and five placeholder routes. Added typed config modules, English strings with Shona and Ndebele placeholders, the store skeleton and a report only CSP in web/public/_headers.
+
+## Step 2: camera manager and raw feed
+
+- Date and time: Thursday 3 December 2026, 13:45.
+- Kiro features used: spec task 1.2 (requirements 2.1 to 2.3, design sections 2 and 10), steering (house rules 15 and 16).
+- What changed: added core/camera/cameraManager.ts with a single stream, race safe start and stop, the camera error table and a retry with default constraints. Added core/session/watchSession.ts for the camera and visibility handling, store actions to start and stop it, a shared Button component, English strings for every camera error with Shona and Ndebele placeholders, and a Watch page with start, retry and stop.
