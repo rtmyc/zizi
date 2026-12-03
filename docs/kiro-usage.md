@@ -25,3 +25,8 @@ This log records every build step: when it happened, which Kiro features were us
 - Date and time: Thursday 3 December 2026, 13:45.
 - Kiro features used: spec task 1.2 (requirements 2.1 to 2.3, design sections 2 and 10), steering (house rules 15 and 16).
 - What changed: added core/camera/cameraManager.ts with a single stream, race safe start and stop, the camera error table and a retry with default constraints. Added core/session/watchSession.ts for the camera and visibility handling, store actions to start and stop it, a shared Button component, English strings for every camera error with Shona and Ndebele placeholders, and a Watch page with start, retry and stop.
+## Step 3: watching across pages, camera release and vision
+
+- Date and time: Thursday 3 December 2026, 16:04.
+- Kiro features used: spec tasks 1.3 and 1.4 (requirements 2.2, 2.4, 3.1 to 3.5 and 5.2, design sections 1 to 3), steering (house rules 15 to 17, tech and structure updated).
+- What changed: moved the video element into an app level layer so the camera and vision keep running across routes, with a Watching indicator and Stop on other pages. Added a background release after 10 seconds hidden, an automatic restart with a polite notice, and the matching documentation. Added the motion gate, person detector, tracker and vision loop, a stage mapping and tracker source, crude eyes and a debug overlay on Watch, the WASM copy script, the EfficientDet-Lite0 model and CREDITS.md.

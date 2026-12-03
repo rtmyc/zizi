@@ -7,7 +7,7 @@ inclusion: always
 ## Frontend in /web
 
 - React, TypeScript (strict), Vite, Tailwind CSS, Motion, Zustand, React Router, lucide-react, idb. A PWA with a web app manifest and a service worker.
-- Versions installed at scaffold: react and react-dom 19.3.1, react-router 8.5.3, zustand 5.1.0, motion 14.14.0, lucide-react 1.87.0, idb 8.0.4, vite 8.4.1, @vitejs/plugin-react 6.3.1, typescript 7.0.2, tailwindcss and @tailwindcss/vite 4.3.5, oxlint 1.96.0. By their peer ranges, Vite 8 is the one major that @vitejs/plugin-react 6 (Vite 8 only), @tailwindcss/vite, vite-plugin-pwa 2.0.0 and vitest 5.1.2 all accept.
+- Versions installed at scaffold: react and react-dom 19.3.1, react-router 8.5.3, zustand 5.1.0, motion 14.14.0, lucide-react 1.87.0, idb 8.0.4, vite 8.4.1, @vitejs/plugin-react 6.3.1, typescript 7.0.2, tailwindcss and @tailwindcss/vite 4.3.5, oxlint 1.96.0, @mediapipe/tasks-vision 1.2.3. By their peer ranges, Vite 8 is the one major that @vitejs/plugin-react 6 (Vite 8 only), @tailwindcss/vite, vite-plugin-pwa 2.0.0 and vitest 5.1.2 all accept.
 
 ## Approved dependencies (anything else needs the maintainer's approval first)
 

@@ -26,6 +26,10 @@ flowchart LR
 
 watchSession owns the wiring (see structure.md). The brain is pure. The owl only ever sees a target source.
 
+Watching belongs to the app, not to a page. The video element lives in an app level layer (components/watch/WatchLayer) outside the routes. On /watch it fills the screen. On every other route it stays rendered but visually hidden (fixed, one pixel, transparent, never display none) so frames keep flowing, and a Watching indicator with a Stop button is shown. The camera, the vision loop and later the brain keep running when the owner moves between ZIZI routes. The camera stops only on Stop, when the site closes, or by the background release. The wake lock and the alarm sound work on any route while watching. Start and stop races stay guarded by the camera manager's generation counter.
+
+Background release: browsers freeze hidden pages and Android blocks background camera use, so ZIZI cannot watch while the page is hidden. When the page has been hidden for 10 seconds, the session stops every track so the camera light goes off. A return within 10 seconds keeps the stream and calls ensureLive(). After a release, becoming visible restarts the camera automatically (the permission is already granted) and resumes the vision loop. A polite notice reads "Zizi stopped watching while this page was in the background, from HH:MM to HH:MM." and dismisses itself after 8 seconds. If the restart fails, the matching camera error is shown with Retry. The duration is taken from timestamps on return, so it applies even when the browser froze the page timers.
+
 ## 2. Module interfaces
 
 ```ts
@@ -91,10 +95,16 @@ declare function step(ctx: BrainContext, input: BrainInput, cfg: BrainConfig): {
 
 // core/session, the narrow surface the store sees
 interface WatchSession { start(video: HTMLVideoElement): Promise<void>; stop(): void }
+interface ResumeNotice { fromMs: number; toMs: number }
 interface SessionSink { // watchSession writes only through this
-  setTarget(t: TargetState): void; setMotion(m: MotionReading): void; setBrainState(s: BrainState): void;
-  setStatusLine(s: StatusLine): void; setCamera(c: CameraStatus): void; setDebug(d: Partial<DebugState>): void;
+  setCamera(c: CameraStatus): void; setMotion(m: MotionReading): void; setTarget(t: TargetState): void;
+  setVisionStats(s: VisionStats): void; setResumeNotice(n: ResumeNotice | null): void;
+  // later: setBrainState(s: BrainState), setStatusLine(s: StatusLine)
 }
+// core/vision: the loop reports through its own sink and these shared types
+type Delegate = 'GPU' | 'CPU';
+type DetectorStatus = 'idle' | 'loading' | 'ready' | 'error';
+interface VisionStats { detector: DetectorStatus; delegate: Delegate | null; inferenceMs: number; inferenceRate: number; boxes: Detection[] }
 
 // core/storage
 type SightingStatus = 'alerted' | 'confirmed' | 'queued' | 'dismissed' | 'unconfirmed';
@@ -124,7 +134,12 @@ Notes on the brain interface:
 - `settings`: confirmWithAws, confirmDelayMs, cooldownMs.
 - `sound`: muted, unlocked.
 - `camera`: CameraStatus.
-- `debug`: enabled, fps, inferenceMs, inferenceRate, boxes, delegate, scoreThreshold, buildId, updateWaiting.
+- `resumeNotice`: ResumeNotice or null, set after an automatic restart.
+- `debug`: enabled, fps, inferenceMs, inferenceRate, boxes, delegate, detector, scoreThreshold, buildId, updateWaiting.
+
+The store also owns the session and the app level video element. attachVideo registers the element, and startWatching and stopWatching act on it. The element is held outside the state so it never triggers renders.
+
+Vision loop: a 50 ms scheduler samples the motion gate every 100 ms and runs inference when it is due. Until the brain exists, the model runs while the motion gate is open, for 5 seconds after it closes, and while the tracker holds a person. A heartbeat inference runs every 2 seconds regardless. The interval between inferences is the smoothed inference cost divided by 0.35, clamped to 100 to 500 ms. Detection is skipped while the video is paused, readyState is below 2, videoWidth is 0 or the frame has not advanced. detectForVideo timestamps come from performance.now() and are forced to increase. A GPU failure on the first inferences reloads the CPU delegate once. The MediaPipe JS is loaded with a dynamic import, so it is a separate chunk.
 
 ## 4. Brain
 

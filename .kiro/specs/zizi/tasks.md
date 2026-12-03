@@ -14,12 +14,12 @@ Task numbers are block.task. The "Requirements" line refers to requirement.crite
   - One stream, rear camera by default with a facing parameter, error states from the design table, every track released on restart, route change and unmount.
   - _Requirements: 2.1, 2.2, 2.3_
 
-- [ ] 1.3 Motion gate and WASM copy script
+- [x] 1.3 Motion gate and WASM copy script
   - 64 by 48 greyscale difference with an adaptive threshold, centroid and luminance.
   - copy-mediapipe-wasm.mjs in plain Node, run by npm scripts before dev and build, with the output gitignored.
   - _Requirements: 3.1_
 
-- [ ] 1.4 Person detector, adaptive rate, tracker, crude eyes and debug overlay
+- [x] 1.4 Person detector, adaptive rate, tracker, crude eyes and debug overlay
   - Main thread MediaPipe detector, GPU with CPU fallback, ?delegate=cpu and ?score=, adaptive 2 to 10 a second, 2 second heartbeat.
   - Tracker with held presence, crude eyes that follow the target, debug overlay with build id, delegate and score. Report the real model and WASM download sizes.
   - _Requirements: 3.2, 3.3, 3.4, 3.5, 5.2_

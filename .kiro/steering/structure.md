@@ -12,19 +12,20 @@ inclusion: always
 .kiro/hooks/           Kiro hooks
 web/                   the PWA (also .node-version, .env.example, index.html, vite.config.ts, .oxlintrc.json)
   public/              _headers, icons/, models/, sounds/, textures/, wasm/ (copied at build, gitignored)
-  scripts/             copy-mediapipe-wasm.mjs
+  scripts/             copy-mediapipe-wasm.mjs (run by predev and prebuild)
   src/
     main.tsx, App.tsx, routes.tsx, sw.ts
     pages/             Landing.tsx, Watch.tsx, Sightings.tsx, About.tsx, Pair.tsx
     components/owl/    Owl.tsx (SVG), owlController.ts (includes the hand written spring), owlTokens.ts, owlStateFromBrain.ts
-    components/owl/sources/  pointerSource.ts, trackerSource.ts
+    components/owl/sources/  pointerSource.ts, trackerSource.ts, stageMapping.ts, sourceTypes.ts
     components/brand/  OwlMark.tsx (also exported as the SVG used for icons)
     components/ui/     shared presentational components
+    components/watch/  WatchLayer.tsx (app level video), WatchingIndicator.tsx, ResumeNoticeRegion.tsx, CrudeEyes.tsx, DebugOverlay.tsx
     core/              framework free modules, no React imports
       camera/          cameraManager.ts, cameraTypes.ts
       vision/          motionGate.ts, personDetector.ts, tracker.ts, visionLoop.ts, visionTypes.ts
       brain/           brain.ts (pure), brainTypes.ts, brain.test.ts
-      session/         watchSession.ts (wires the modules together)
+      session/         watchSession.ts (wires the modules together, owns the background release)
       sound/           soundEngine.ts
       storage/         db.ts
       net/             api.ts, confirmQueue.ts (Friday)
@@ -32,7 +33,7 @@ web/                   the PWA (also .node-version, .env.example, index.html, vi
       device/          identity.ts (Friday)
     store/             zizi.ts (Zustand)
     config/            env.ts, settings.ts, demo.ts, buildInfo.ts
-    i18n/              en.json, sn.json, nd.json, t.ts
+    i18n/              en.json, sn.json, nd.json, t.ts, format.ts
     styles/            index.css
 backend/               package.json, .env.example (placeholders; .env is gitignored)
   scripts/             send-test-push.mjs (Block 3), subscription.local.json (gitignored)

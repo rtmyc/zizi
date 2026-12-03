@@ -29,17 +29,17 @@ User story: as a visitor, I want the owl to wake and watch me, so that I feel th
 User story: as an owner, I want the camera to start reliably and release cleanly, so that the watcher works and does not drain the phone.
 
 2.1 WHEN the owner starts watching, THE ZIZI app SHALL open one camera stream, preferring the back camera, and keep that single stream for the whole session.
-2.2 WHEN the camera restarts, the route changes or the page unmounts, THE ZIZI app SHALL stop every track of the stream.
+2.2 WHEN the owner taps Stop, the camera restarts or the site closes, THE ZIZI app SHALL stop every track of the stream. WHILE watching, THE ZIZI app SHALL keep the camera and the vision loop running when the owner moves between routes, with the video in an app level layer, and SHALL show a Watching indicator with a Stop button on every route except Watch.
 2.3 IF the camera fails to start, THEN THE ZIZI app SHALL show the matching message and action from the camera error table in design.md.
-2.4 WHEN the page becomes hidden, THE ZIZI app SHALL pause the watcher. WHEN it becomes visible, THE ZIZI app SHALL check that the track is live and restart it if not. WHILE watching, THE ZIZI app SHALL hold a Screen Wake Lock and re-acquire it after a visibility change.
-2.5 WHILE the mean luminance of the feed is low, THE ZIZI app SHALL show a low light tip.
+2.4 WHEN the page becomes hidden, THE ZIZI app SHALL pause the watcher, and IF it stays hidden for 10 seconds, THEN THE ZIZI app SHALL stop every track. WHEN the page becomes visible within 10 seconds, THE ZIZI app SHALL check that the track is live and restart it if not. WHEN it becomes visible after a release, THE ZIZI app SHALL restart the camera without a tap, announce politely that it stopped watching from HH:MM to HH:MM, dismiss the notice itself, and IF the restart fails, THEN show the matching camera error with Retry.
+2.5 WHILE watching, THE ZIZI app SHALL hold a Screen Wake Lock on any route and re-acquire it after a visibility change. WHILE the mean luminance of the feed is low, THE ZIZI app SHALL show a low light tip.
 
 ## 3. Motion gate, person detection and tracking [Thu]
 
 User story: as an owner, I want ZIZI to notice people cheaply and accurately, so that the phone stays cool and the owl follows the right thing.
 
 3.1 THE ZIZI app SHALL difference a 64 by 48 greyscale copy of each sampled frame against the previous one, compare the result with an adaptive threshold above a running noise floor, and report moving, the motion centroid and the mean luminance.
-3.2 WHILE the brain asks for the model, THE ZIZI app SHALL run person detection on the main thread (people only, up to 3 results, score about 0.4). WHILE asleep, it SHALL run one heartbeat inference every 2 seconds.
+3.2 WHILE the brain asks for the model, THE ZIZI app SHALL run person detection on the main thread (people only, up to 3 results, score about 0.4). Until the brain exists, the model SHALL run while the motion gate is open, for 5 seconds after it closes and while a person is held. WHILE asleep, it SHALL run one heartbeat inference every 2 seconds.
 3.3 THE ZIZI app SHALL adapt the inference rate between 2 and 10 a second, keeping inference under about 35 percent of main thread time.
 3.4 WHERE the GPU delegate is unavailable or fails, THE ZIZI app SHALL fall back to the CPU delegate. WHERE the URL has ?delegate=cpu, THE ZIZI app SHALL use the CPU delegate. WHERE the URL has ?score=0.3 (or another value from 0.05 to 0.95), THE ZIZI app SHALL use it as the detection score threshold.
 3.5 THE tracker SHALL smooth its output with a time constant, so that it behaves the same at 2 or 10 updates a second, and SHALL be the only owner of presence: present SHALL stay true until no detection has arrived for holdMs, the larger of 400 ms and twice the measured interval between the last two inferences, capped at 1200 ms. It SHALL report present, position, size and when the target was last seen.

@@ -68,6 +68,7 @@ Demo mode (?demo=1): louder sounds, a one tap debug overlay, about a 0.8 second 
   - It detects people only.
   - It needs some light, because a phone camera sees very little in total darkness.
   - The screen must stay on and the phone should stay plugged in.
+  - ZIZI keeps watching while you move between its pages, but pauses when the browser is in the background, because browsers and phones block background camera use.
   - People far from the camera look small to the model, so it works best at short range (the real range is measured during testing, unverified).
   - The first time someone starts watching, ZIZI downloads the model and its runtime once (Watch and the About page state the real size).
   - A confirmed alert needs a network, otherwise it waits in the queue.
